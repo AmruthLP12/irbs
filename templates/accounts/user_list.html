@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="font-display text-3xl font-semibold">Users</h1>
+  <a class="btn btn-primary" href="{% url 'user_create' %}"><i data-lucide="user-plus" class="size-4"></i> New user</a>
+</div>
+<form method="get" class="flex flex-wrap gap-2 mb-4" role="search">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Search name, username, email" aria-label="Search users" class="input flex-1 min-w-48">
+  <select name="department" aria-label="Department" class="select w-48">
+    <option value="">All departments</option>
+    {% for d in departments %}<option value="{{ d.pk }}" {% if params.department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <select name="active" aria-label="Status" class="select w-36">
+    <option value="">Any status</option>
+    <option value="1" {% if params.active == "1" %}selected{% endif %}>Active</option>
+    <option value="0" {% if params.active == "0" %}selected{% endif %}>Inactive</option>
+  </select>
+  <button class="btn">Filter</button>
+</form>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>User</th><th>Department</th><th>Roles</th><th>Status</th><th>Last login</th><th></th></tr></thead>
+    <tbody>
+    {% for u in page %}
+      <tr>
+        <td><div class="font-medium">{{ u.name }}</div><div class="text-xs opacity-70">{{ u.username }} · {{ u.email }}</div></td>
+        <td>{{ u.department|default:"—" }}</td>
+        <td>{% for g in u.groups.all %}<span class="badge badge-ghost mr-1">{{ g.name }}</span>{% empty %}—{% endfor %}</td>
+        <td>{% if u.is_active %}<span class="badge badge-success"><i data-lucide="check" class="size-3"></i> Active</span>{% else %}<span class="badge badge-error"><i data-lucide="ban" class="size-3"></i> Inactive</span>{% endif %}</td>
+        <td class="text-sm">{{ u.last_login|date:"d M Y H:i"|default:"Never" }}</td>
+        <td><a class="btn btn-sm btn-ghost" href="{% url 'user_edit' u.pk %}">Edit</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-center py-10 opacity-70">No users match these filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

@@ -17,6 +17,9 @@ class User(AbstractUser):
     phone_number = models.CharField(max_length=30, blank=True)
     display_name = models.CharField(max_length=150, blank=True)
 
+    class Meta:
+        permissions = [("manage_users", "Can manage users and role assignments")]
+
     @property
     def name(self):
         return self.display_name or self.get_full_name() or self.username

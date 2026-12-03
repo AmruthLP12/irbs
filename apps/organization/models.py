@@ -11,6 +11,7 @@ class Department(models.Model):
 
     class Meta:
         ordering = ["name"]
+        permissions = [("manage_organization", "Can manage departments")]
 
     def __str__(self):
         return self.name

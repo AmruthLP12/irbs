@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="font-display text-3xl font-semibold">Departments</h1>
+  {% if perms.organization.manage_organization %}<a class="btn btn-primary" href="{% url 'department_create' %}"><i data-lucide="plus" class="size-4"></i> New department</a>{% endif %}
+</div>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Code</th><th>Users</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for d in departments %}
+      <tr>
+        <td class="font-medium">{{ d.name }}</td><td>{{ d.code|default:"—" }}</td><td>{{ d.n_users }}</td>
+        <td>{% if d.is_active %}<span class="badge badge-success"><i data-lucide="check" class="size-3"></i> Active</span>{% else %}<span class="badge badge-error"><i data-lucide="ban" class="size-3"></i> Inactive</span>{% endif %}</td>
+        <td>{% if perms.organization.manage_organization %}<a class="btn btn-sm btn-ghost" href="{% url 'department_edit' d.pk %}">Edit</a>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="5" class="text-center py-10 opacity-70">No departments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

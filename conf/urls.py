@@ -8,6 +8,7 @@ from apps.core import views
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
+    path("departments/", include("apps.organization.urls")),
     path("", views.dashboard, name="dashboard"),
 ]
 if settings.DEBUG:

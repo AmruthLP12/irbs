@@ -72,28 +72,74 @@ def booking_create(request):
             "end": _local_input(request.GET.get("end")),
         }
     form = BookingForm(request.POST or None, initial=initial, actor=request.user)
+    partial = request.headers.get("HX-Request") == "true"
+    done = None
     if request.method == "POST" and form.is_valid():
         c = form.cleaned_data
         try:
-            booking = services.create_booking(
-                actor=request.user, resource=c["resource"], start=c["start"], end=c["end"],
-                data=form.booking_data, beneficiary=c.get("beneficiary"),
-                on_behalf_reason=c.get("on_behalf_reason", ""),
-            )  # fmt: skip
+            made = _create(request.user, c, form)
         except BookingError as e:
             _fail(form, e)
         else:
-            if booking.status == S.CONFIRMED:
-                messages.success(request, "Booking confirmed.")
-            else:
-                messages.success(request, "Request submitted. You will see its status here once reviewed.")
-            return redirect("booking_detail", reference=booking.reference)
+            done = made
+            if not partial:
+                if len(made) == 1:
+                    messages.success(request, _done_message(made))
+                    return redirect("booking_detail", reference=made[0].reference)
+                messages.success(request, _done_message(made))
+                return redirect("my_bookings")
     resource = None
     rid = form["resource"].value()
     if str(rid or "").isdigit():
         resource = visible_resources(request.user).filter(pk=rid).first()
-    ctx = {"form": form, "title": "Book a resource", "resource": resource}
+    ctx = {"form": form, "title": "Book a resource", "resource": resource, "partial": partial, "done": done,
+           "done_message": _done_message(done) if done else "", "hours": _hours(resource)}  # fmt: skip
+    if partial:
+        response = render(request, "bookings/_booking_panel.html", ctx)
+        if done:
+            response["HX-Trigger"] = "booking-created"
+        return response
     return render(request, "bookings/booking_form.html", ctx)
+
+
+def _create(actor, c, form):
+    kw = {"actor": actor, "resource": c["resource"], "data": form.booking_data,
+          "beneficiary": c.get("beneficiary"), "on_behalf_reason": c.get("on_behalf_reason", "")}  # fmt: skip
+    if c.get("repeat_until") or c.get("whole_day"):
+        start = timezone.localtime(c["start"])
+        end = timezone.localtime(c["end"]) if c.get("end") else None
+        return services.create_booking_series(
+            first_day=start.date(), last_day=c.get("repeat_until") or start.date(), start_time=start.time(),
+            end_time=end.time() if end else None, whole_day=c.get("whole_day", False), **kw,
+        )  # fmt: skip
+    return [services.create_booking(start=c["start"], end=c["end"], **kw)]
+
+
+def _done_message(made):
+    n = len(made)
+    if made[0].status == S.CONFIRMED:
+        return "Booking confirmed." if n == 1 else f"{n} days booked and confirmed."
+    if n == 1:
+        return "Request submitted. You will see its status here once reviewed."
+    return f"Request submitted for {n} days. You will see its status here once reviewed."
+
+
+def _hours(resource):
+    """Weekly opening hours as [(day, text)] for display next to a booking form."""
+    if resource is None:
+        return []
+    days = {}
+    for sch in resource.schedules.all():
+        if sch.valid_from or sch.valid_until:
+            continue
+        t = (
+            "24 hours"
+            if sch.closes_at.second == 59 and sch.opens_at.hour == 0 and sch.opens_at.minute == 0
+            else f"{sch.opens_at:%H:%M}–{sch.closes_at:%H:%M}"
+        )
+        days.setdefault(sch.weekday, []).append(t)
+    return [(label, ", ".join(days.get(i, [])) or "Closed") for i, label in enumerate(
+        ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])]  # fmt: skip
 
 
 @login_required

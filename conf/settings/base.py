@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     "apps.bookings",
     "apps.approvals",
     "apps.audit",
+    "apps.notifications",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -52,6 +54,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.notifications.context_processors.unread",
             ],
         },
     },
@@ -82,6 +85,8 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "en-us"
+# URL prefix of the Django admin portal (no slashes). Change it in .env to hide it from scanners.
+ADMIN_URL = env("ADMIN_URL", default="admin").strip("/") or "admin"
 TIME_ZONE = env("TIME_ZONE", default="Asia/Kolkata")
 USE_I18N = True
 USE_TZ = True
@@ -98,6 +103,9 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=25)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
+# Email copies of notifications: off unless SMTP is configured and this is switched on.
+NOTIFICATION_EMAIL = env.bool("NOTIFICATION_EMAIL", default=False)
+SITE_URL = env("SITE_URL", default="http://localhost:8000")  # used for links inside emails
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="irbs@localhost")
 
 # Operating hours seeded for a newly created resource (Mon–Fri). Editable per resource.

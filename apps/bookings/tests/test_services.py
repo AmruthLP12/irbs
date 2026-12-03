@@ -290,3 +290,53 @@ def test_block_permissions_and_validation(alice, room, admin):
         block(admin, room, "12:00", "11:00", day=TUE)
     with pytest.raises(BookingError):
         block(admin, room, "10:00", "11:00", day=TUE, reason=" ")
+
+
+# --- multi-day bookings and 24-hour resources -------------------------------------------------
+def test_series_books_every_open_day_and_skips_closed(db):
+    from datetime import date
+
+    from apps.bookings.models import Booking
+
+    user, res = mkuser("ser"), mkresource("SER")  # open Mon-Fri 09:00-17:00 by default
+    made = services.create_booking_series(
+        actor=user, resource=res, first_day=date(2030, 1, 7), last_day=date(2030, 1, 13),
+        start_time=at(MON, "10:00").time(), end_time=at(MON, "11:00").time(), data=DATA,
+    )  # fmt: skip
+    assert len(made) == 5 and len({b.series for b in made}) == 1  # Sat/Sun skipped
+    assert Booking.objects.filter(series=made[0].series).count() == 5
+
+
+def test_series_is_all_or_nothing(db):
+    from datetime import date
+
+    from apps.bookings.models import Booking
+
+    user, other, res = mkuser("a"), mkuser("b"), mkresource("SER2")
+    services.create_booking(actor=other, resource=res, start=at("2030-01-09", "10:00"),
+                            end=at("2030-01-09", "11:00"), data=DATA)  # fmt: skip
+    with pytest.raises(BookingError):
+        services.create_booking_series(
+            actor=user, resource=res, first_day=date(2030, 1, 7), last_day=date(2030, 1, 11),
+            start_time=at(MON, "10:00").time(), end_time=at(MON, "11:00").time(), data=DATA,
+        )  # fmt: skip
+    assert Booking.objects.filter(requester=user).count() == 0
+
+
+def test_whole_day_series_on_24_hour_resource(db):
+    from datetime import date, time
+
+    from apps.resources.models import ResourceSchedule
+
+    user, res = mkuser("wd"), mkresource("WD")
+    res.schedules.all().delete()
+    for wd in range(7):
+        ResourceSchedule.objects.create(
+            resource=res, weekday=wd, opens_at=time(0), closes_at=time(23, 59, 59)
+        )
+    made = services.create_booking_series(
+        actor=user, resource=res, first_day=date(2030, 1, 7), last_day=date(2030, 1, 9),
+        data=DATA, whole_day=True,
+    )  # fmt: skip
+    assert len(made) == 3
+    assert made[0].end_at - made[0].start_at == timedelta(hours=24)

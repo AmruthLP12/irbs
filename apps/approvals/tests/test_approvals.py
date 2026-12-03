@@ -370,3 +370,16 @@ def test_nav_shows_approvals_only_to_approvers(client, room, requester, coord):
 def test_manager_booking_skips_approval(room, requester, admin):
     assert pending(requester, room).status == "PENDING"
     assert pending(admin, room, "12:00", "13:00").status == "CONFIRMED"
+
+
+def test_multi_day_request_is_decided_as_a_whole(room, requester, coord):
+    from datetime import date
+
+    made = bookings.create_booking_series(
+        actor=requester, resource=room, first_day=date(2030, 1, 7), last_day=date(2030, 1, 11),
+        start_time=at(MON, "10:00").time(), end_time=at(MON, "11:00").time(), data=DATA,
+    )  # fmt: skip
+    assert {b.status for b in made} == {"PENDING"} and len(made) == 5
+    approvals.approve_booking(actor=coord, booking=made[2])
+    days = Booking.objects.filter(series=made[0].series)
+    assert {b.status for b in days} == {"CONFIRMED"}

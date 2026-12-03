@@ -20,6 +20,8 @@ class Booking(models.Model):
     BLOCKING_STATUSES = (Status.CONFIRMED,)
 
     reference = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    # Shared by the one-per-day bookings created together by a multi-day request.
+    series = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
     resource = models.ForeignKey("resources.Resource", on_delete=models.PROTECT, related_name="bookings")
     requester = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="requested_bookings"
@@ -59,6 +61,7 @@ class Booking(models.Model):
         permissions = [
             ("manage_any_booking", "Can view, edit and cancel any booking"),
             ("book_on_behalf", "Can create bookings on behalf of other users"),
+            ("view_reports", "Can view reports and export CSV"),
         ]
         constraints = [
             models.CheckConstraint(condition=Q(start_at__lt=F("end_at")), name="booking_start_before_end"),

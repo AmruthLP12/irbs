@@ -5,6 +5,7 @@ from . import views_bookings as b
 
 urlpatterns = [
     path("calendar/", views.calendar_page, name="calendar"),
+    path("calendar/side/", views.calendar_side, name="calendar_side"),
     path("api/calendar/resources/", views.resources_json, name="calendar_resources"),
     path("api/calendar/events/", views.events_json, name="calendar_events"),
     path("api/calendar/check/", views.check_json, name="calendar_check"),

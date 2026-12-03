@@ -14,6 +14,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.audit import services as audit
+from apps.notifications.services import booking_event
 from apps.resources import services as resource_services
 from apps.resources.models import Resource
 
@@ -136,7 +137,9 @@ FIELDS = (
 
 # --- booking operations ----------------------------------------------------------------------
 @transaction.atomic
-def create_booking(*, actor, resource, start, end, data, beneficiary=None, on_behalf_reason=""):
+def create_booking(
+    *, actor, resource, start, end, data, beneficiary=None, on_behalf_reason="", series=None, notify=True
+):
     """Create a booking: PENDING if the resource needs approval, else CONFIRMED."""
     resource = _lock(resource)
     if not resource.is_active:
@@ -175,7 +178,7 @@ def create_booking(*, actor, resource, start, end, data, beneficiary=None, on_be
     r_start, r_end = reserved_interval(resource, start, end)
     booking = Booking(
         resource=resource, requester=actor, beneficiary=beneficiary, on_behalf_reason=on_behalf_reason,
-        booking_mode=resource.booking_mode, start_at=start, end_at=end,
+        series=series, booking_mode=resource.booking_mode, start_at=start, end_at=end,
         reserved_start_at=r_start, reserved_end_at=r_end, status=status,
         **{f: data.get(f) for f in FIELDS if f in data},
     )  # fmt: skip
@@ -193,7 +196,55 @@ def create_booking(*, actor, resource, start, end, data, beneficiary=None, on_be
     if beneficiary:
         _audit_booking(actor, "booking.on_behalf", booking, f"Booked on behalf of {beneficiary.username}",
                        reason=on_behalf_reason)  # fmt: skip
+    if notify and booking.status == S.PENDING:
+        booking_event("submitted", booking, actor)
     return booking
+
+
+MAX_SERIES_DAYS = 62
+
+
+@transaction.atomic
+def create_booking_series(*, actor, resource, first_day, last_day, data, start_time=None, end_time=None,
+                          whole_day=False, beneficiary=None, on_behalf_reason=""):  # fmt: skip
+    """One booking per open day from first_day to last_day, all-or-nothing, so an event that runs
+    several days is reserved in one step. Closed days are skipped. whole_day uses each day's full
+    opening hours instead of start_time/end_time."""
+    import uuid
+    from datetime import datetime, time
+
+    if last_day < first_day:
+        raise BookingError("The last day cannot be before the first day.")
+    if (last_day - first_day).days >= MAX_SERIES_DAYS:
+        raise BookingError(f"A multi-day booking can cover at most {MAX_SERIES_DAYS} days.")
+    tz = timezone.get_current_timezone()
+    resource = Resource.objects.prefetch_related("schedules").select_related("rule").get(pk=resource.pk)
+    series, made, day = uuid.uuid4(), [], first_day
+    while day <= last_day:
+        hours = resource_services.operating_hours_for(resource, day)
+        if hours:
+            if whole_day:
+                opens, closes = hours[0][0], hours[-1][1]
+                end_day = day + timedelta(days=1) if closes >= time(23, 59, 59) else day
+                closes = time.min if end_day != day else closes
+            else:
+                opens, closes, end_day = start_time, end_time, day
+            start = timezone.make_aware(datetime.combine(day, opens), tz)
+            end = timezone.make_aware(datetime.combine(end_day, closes), tz)
+            try:
+                made.append(create_booking(
+                    actor=actor, resource=resource, start=start, end=end, data=data,
+                    beneficiary=beneficiary, on_behalf_reason=on_behalf_reason, series=series, notify=False,
+                ))  # fmt: skip
+            except BookingError as e:
+                label = day.strftime("%a %d %b")
+                raise BookingError([f"{label}: {m}" for m in e.messages]) from e
+        day += timedelta(days=1)
+    if not made:
+        raise BookingError("The resource is closed on every day in that range.")
+    if made[0].status == S.PENDING:
+        booking_event("submitted", made[0], actor, days=len(made))
+    return made
 
 
 @transaction.atomic
@@ -239,6 +290,8 @@ def update_booking(*, actor, booking, start, end, data):
     _audit_booking(actor, "booking.rescheduled" if changed_time else "booking.updated", booking,
                    f"Booking '{booking.title}' {'rescheduled' if changed_time else 'edited'}",
                    before=before, after=_times(booking), override=manager and not owner)  # fmt: skip
+    resubmitted = changed_time and booking.status == S.PENDING and not manager
+    booking_event("submitted" if resubmitted else "changed", booking, actor)
     return booking
 
 
@@ -267,6 +320,7 @@ def cancel_booking(*, actor, booking, reason=""):
     _audit_booking(actor, "booking.cancelled", booking, f"Booking '{booking.title}' cancelled",
                    before={"status": old_status}, after={"status": booking.status}, reason=reason,
                    override=manager and not owner)  # fmt: skip
+    booking_event("cancelled", booking, actor, note=reason)
     return booking
 
 
@@ -357,6 +411,7 @@ def create_resource_block(
         b.save()
         _audit_booking(actor, "booking.cancelled", b, f"Booking '{b.title}' cancelled by a resource block",
                        reason=reason.strip(), override=True)  # fmt: skip
+        booking_event("blocked", b, actor, note=reason.strip())
     block = ResourceBlock(
         resource=resource, block_type=block_type, start_at=start, end_at=end,
         reason=reason.strip(), created_by=actor,

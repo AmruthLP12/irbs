@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <h1 class="font-display text-3xl font-semibold">Notifications</h1>
+  <div class="flex flex-wrap items-center gap-2">
+    <a class="btn btn-sm {% if only_unread %}btn-ghost{% else %}btn-active{% endif %}" href="{% url 'notification_list' %}">All</a>
+    <a class="btn btn-sm {% if only_unread %}btn-active{% else %}btn-ghost{% endif %}" href="?unread=1">Unread</a>
+    <form method="post" action="{% url 'notification_read_all' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Mark all read</button></form>
+  </div>
+</div>
+<form method="post" action="{% url 'notification_preferences' %}" class="mb-4 flex items-center gap-3 text-sm">{% csrf_token %}
+  <label class="flex items-center gap-2"><input type="checkbox" name="email_enabled" class="checkbox checkbox-sm" {% if email_enabled %}checked{% endif %}> Also email me (when the institution has email switched on)</label>
+  <button class="btn btn-xs">Save</button>
+</form>
+<ul class="space-y-2">
+  {% for n in page %}
+  <li class="card bg-base-100 border {% if n.is_read %}border-base-300{% else %}border-primary{% endif %}">
+    <div class="card-body p-4 flex-row items-start gap-3">
+      <i data-lucide="{% if n.notification_type == 'APPROVED' %}circle-check{% elif n.notification_type == 'REJECTED' or n.notification_type == 'CANCELLED' or n.notification_type == 'BLOCKED' %}circle-x{% elif n.notification_type == 'REMINDER' %}alarm-clock{% else %}bell{% endif %}" class="size-5 mt-0.5 shrink-0" aria-hidden="true"></i>
+      <div class="flex-1 min-w-0">
+        <p class="font-medium">{{ n.title }}{% if not n.is_read %} <span class="badge badge-primary badge-sm">New</span>{% endif %}</p>
+        <p class="text-sm opacity-80">{{ n.message }}</p>
+        <p class="text-xs opacity-60 mt-1">{{ n.created_at|date:"d M Y H:i" }}</p>
+      </div>
+      <form method="post" action="{% url 'notification_open' n.pk %}">{% csrf_token %}
+        <button class="btn btn-sm {% if n.url %}btn-outline{% else %}btn-ghost{% endif %}">{% if n.url %}Open{% else %}Mark read{% endif %}</button></form>
+    </div>
+  </li>
+  {% empty %}<li class="card bg-base-100 border border-base-300 p-8 text-center opacity-70">Nothing here.</li>{% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% endblock %}

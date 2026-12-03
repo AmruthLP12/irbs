@@ -4,20 +4,56 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'vendor/event-calendar.min.css' %}">{% endblock %}
 {% block content %}
 <h1 class="font-display text-3xl font-semibold">Calendar</h1>
-<p class="opacity-80 mb-6">See when resources are open and check a time before you book.</p>
-<div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
-  <aside class="card bg-base-100 border border-base-300 h-fit"><div class="card-body gap-3 p-4">
-    <div><label for="cal-category" class="label-text font-medium mb-1 block">Category</label>
-      <select id="cal-category" class="select w-full"><option value="">All categories</option>
-        {% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></div>
-    <fieldset><legend class="label-text font-medium mb-1">Resources</legend>
-      <div id="cal-resources" class="max-h-72 overflow-y-auto"></div>
-      <p id="cal-limit" class="text-xs opacity-70 mt-1" hidden></p></fieldset>
-  </div></aside>
-  <section class="min-w-0">{% include "bookings/_calendar_panel.html" %}</section>
+<p class="opacity-80 mb-4">Choose a resource, see when it is free, and book it right here.</p>
+
+<section aria-labelledby="pick-title" class="mb-6">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-2">
+    <h2 id="pick-title" class="font-semibold">1. Choose a resource</h2>
+    <label class="flex items-center gap-2 text-sm"><span>Category</span>
+      <select id="cal-category" class="select select-sm"><option value="">All</option>
+        {% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></label>
+  </div>
+  <ul id="cal-picker" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {% for r in resources %}
+    <li data-category="{{ r.category_id }}">
+      <button type="button" class="cal-card card bg-base-100 border border-base-300 w-full text-left hover:border-primary focus-visible:outline-2"
+              data-id="{{ r.pk }}" data-name="{{ r.name }}" data-min="{{ r.slot_min }}" data-max="{{ r.slot_max }}" aria-pressed="false">
+        <span class="card-body p-3 gap-0.5">
+          <span class="font-medium">{{ r.name }}</span>
+          <span class="text-xs opacity-70">{{ r.category.name }}{% if r.capacity %} · {{ r.capacity }} people{% endif %}</span>
+        </span>
+      </button>
+    </li>
+    {% empty %}<li class="opacity-70">No resources are available to you yet.</li>{% endfor %}
+  </ul>
+</section>
+
+<div id="calendar-app" data-events-url="{% url 'calendar_events' %}" data-side-url="{% url 'calendar_side' %}"
+     data-timezone="{{ timezone }}" aria-busy="false">
+  <p id="cal-empty" class="card bg-base-100 border border-dashed border-base-300 p-8 text-center opacity-80">Pick a resource above to see its calendar.</p>
+  <div id="cal-main" hidden class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+    <section class="min-w-0" aria-label="Availability calendar">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <div class="join">
+          <button type="button" id="cal-prev" class="btn btn-sm join-item" aria-label="Previous"><i data-lucide="chevron-left" class="size-4"></i></button>
+          <button type="button" id="cal-today" class="btn btn-sm join-item">Today</button>
+          <button type="button" id="cal-next" class="btn btn-sm join-item" aria-label="Next"><i data-lucide="chevron-right" class="size-4"></i></button>
+        </div>
+        <h2 id="cal-title" class="font-semibold flex-1 min-w-32" aria-live="polite"></h2>
+        <label class="sr-only" for="cal-view">View</label>
+        <select id="cal-view" class="select select-sm w-auto"></select>
+        <button type="button" id="cal-orient" class="btn btn-sm btn-outline" aria-pressed="false"
+                title="Switch between dates across the top and dates down the side"><i data-lucide="rotate-3d" class="size-4"></i> <span>Dates down the side</span></button>
+      </div>
+      <div id="cal-result" role="status" hidden></div>
+      <div id="ec" class="bg-base-100 border border-base-300 rounded-box p-2 overflow-x-auto" role="region" aria-label="Calendar"></div>
+      <p class="text-xs mt-2 flex items-center gap-2"><span class="ec-closed-swatch inline-block w-5 h-3 border border-base-300" aria-hidden="true"></span> Hatched = closed. Drag across free time to fill in the booking form; in Month view, drag across days to book several.</p>
+    </section>
+    <aside id="cal-side" aria-live="polite"></aside>
+  </div>
 </div>
 {% endblock %}
 {% block extra_js %}
 <script src="{% static 'vendor/event-calendar.min.js' %}"></script>
-<script src="{% static 'js/calendar.js' %}"></script>
+<script src="{% static 'js/booking-calendar.js' %}"></script>
 {% endblock %}

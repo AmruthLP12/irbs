@@ -1,0 +1,23 @@
+{# Selected-resource panel on the calendar page: hours, rules, and the booking form. #}
+<div class="card bg-base-100 border border-base-300"><div class="card-body gap-3 p-4">
+  <div>
+    <h2 class="font-display text-xl font-semibold">{{ resource.name }}</h2>
+    <p class="text-sm opacity-80">{{ resource.category.name }}{% if resource.location_display %} · {{ resource.location_display }}{% endif %}{% if resource.capacity %} · up to {{ resource.capacity }} people{% endif %}</p>
+  </div>
+  <details class="text-sm">
+    <summary class="cursor-pointer font-medium">Opening hours and rules</summary>
+    <dl class="grid grid-cols-[3rem_1fr] gap-x-3 gap-y-0.5 mt-2">
+      {% for day, text in hours %}<dt class="font-medium">{{ day }}</dt><dd>{{ text }}</dd>{% endfor %}
+    </dl>
+    {% with rule=resource.rule %}{% if rule %}<ul class="mt-2 space-y-0.5 opacity-90">
+      <li>{{ rule.get_approval_mode_display }}</li>
+      {% if rule.minimum_duration_minutes %}<li>Minimum {{ rule.minimum_duration_minutes }} min</li>{% endif %}
+      {% if rule.maximum_duration_minutes %}<li>Maximum {{ rule.maximum_duration_minutes }} min</li>{% endif %}
+      {% if rule.slot_interval_minutes %}<li>Slots every {{ rule.slot_interval_minutes }} min</li>{% endif %}
+    </ul>{% endif %}{% endwith %}
+  </details>
+  <hr class="border-base-300">
+  <h3 class="font-semibold">Book this resource</h3>
+  <p class="text-xs opacity-70 -mt-2">Click or drag on the calendar to fill in the time, or type it below.</p>
+  {% include "bookings/_booking_panel.html" %}
+</div></div>

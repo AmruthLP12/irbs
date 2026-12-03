@@ -19,6 +19,25 @@ def is_coordinator(user, resource):
     return user.is_authenticated and resource.coordinator_links.filter(user=user).exists()
 
 
+def approvers_for(resource):
+    """Active users who may decide booking requests for this resource: the approve permission AND
+    (global booking authority OR assigned coordinator). Mirrors approvals.services.can_approve."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+
+    candidates = get_user_model().objects.filter(is_active=True).filter(
+        Q(is_superuser=True)
+        | Q(coordinator_links__resource=resource)
+        | Q(groups__permissions__codename="manage_any_booking")
+        | Q(user_permissions__codename="manage_any_booking")
+    ).distinct()  # fmt: skip
+    return [
+        u for u in candidates
+        if u.has_perm("approvals.approve_booking")
+        and (u.has_perm("bookings.manage_any_booking") or is_coordinator(u, resource))
+    ]  # fmt: skip
+
+
 def can_view_resource(user, resource):
     if not user.is_authenticated:
         return False
@@ -165,7 +184,8 @@ def closed_periods(resource, first_day, last_day):
                 out.append((day, cursor, day, opens))
             cursor = closes
         end_day = day + timedelta(days=1)
-        out.append((day, cursor, end_day, dtime.min))  # last gap runs to the next midnight
+        if cursor < dtime(23, 59, 59):  # a 24-hour day leaves no closed tail
+            out.append((day, cursor, end_day, dtime.min))  # last gap runs to the next midnight
         day = end_day
     return [
         (
@@ -182,6 +202,7 @@ def validate_interval(resource, start, end, *, now=None, lead_time=True):
     (empty list = within the resource's rules). Does NOT check conflicts with other bookings.
     lead_time=False skips notice/advance-window rules (used when an approver decides later) but
     still rejects start times in the past."""
+    from datetime import time as dtime
     from datetime import timedelta
 
     from django.utils import timezone
@@ -198,10 +219,13 @@ def validate_interval(resource, start, end, *, now=None, lead_time=True):
     ls, le = timezone.localtime(start), timezone.localtime(end)
 
     opens = operating_hours_for(resource, ls.date())
-    same_day = le.date() == ls.date()
+    # Ending exactly at the next midnight means "until the end of the day" (24-hour resources).
+    midnight_end = le.time() == dtime.min and le.date() == ls.date() + timedelta(days=1)
+    le_date, le_time = (ls.date(), dtime(23, 59, 59)) if midnight_end else (le.date(), le.time())
+    same_day = le_date == ls.date()
     if not same_day:
         errors.append("A booking must start and end on the same day.")
-    elif not any(o <= ls.time() and le.time() <= c for o, c in opens):
+    elif not any(o <= ls.time() and le_time <= c for o, c in opens):
         errors.append("The requested time is outside the resource's operating hours.")
 
     if rule:

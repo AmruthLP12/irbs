@@ -770,3 +770,9 @@ The first calendar proof of concept should use dynamic resources and sample time
 - `BookingApproval` rows are written only at decision time; pending requests have no approval row.
 - Single approval stage (`stage=1`); multi-stage is deferred.
 - `pending_holds_slot` remains deferred: only CONFIRMED bookings hold a slot.
+
+### Phase 7 notes (as built)
+
+- Notification targets are a booking reference; the link goes through the booking view's own permission check.
+- `bookings.view_reports` gates reports; scope is all resources for managers, assigned resources for coordinators.
+- Reminders are a management command (no worker): `send_booking_reminders`.

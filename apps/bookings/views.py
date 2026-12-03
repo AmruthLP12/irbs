@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 from functools import wraps
 
 from django.contrib.auth.decorators import login_required
@@ -38,11 +38,48 @@ def _ids(raw):
     return [int(p) for p in ids]
 
 
+def slot_range(resource):
+    """(min, max) hour of the day to draw for this resource, from its weekly opening hours."""
+    rows = list(resource.schedules.all())
+    if not rows:
+        return "00:00:00", "24:00:00"
+    lo = min(s.opens_at for s in rows)
+    hi = max(s.closes_at for s in rows)
+    top = 24 if hi >= time(23, 59, 59) else hi.hour + (1 if hi.minute or hi.second else 0)
+    return f"{lo.hour:02d}:00:00", f"{top:02d}:00:00"
+
+
 @login_required
 def calendar_page(request):
+    """Pick one resource, then see its calendar and book it on this same page."""
+    resources = selectors.calendar_resources(request.user)
+    for r in resources:
+        r.slot_min, r.slot_max = slot_range(r)
     return render(request, "bookings/calendar.html", {
         "categories": ResourceCategory.objects.filter(is_active=True),
+        "resources": resources,
         "timezone": timezone.get_current_timezone_name(),
+    })  # fmt: skip
+
+
+@login_required
+@require_GET
+def calendar_side(request):
+    """Side panel for the selected resource: opening hours, rules and the booking form."""
+    from .forms import BookingForm
+    from .views_bookings import _hours
+
+    rid = request.GET.get("resource", "")
+    resource = (
+        next(iter(selectors.calendar_resources(request.user, ids=[int(rid)])), None)
+        if rid.isdigit()
+        else None
+    )
+    if resource is None:
+        return JsonResponse({"error": "Resource not found."}, status=404)
+    form = BookingForm(initial={"resource": resource.pk}, actor=request.user)
+    return render(request, "bookings/_calendar_side.html", {
+        "resource": resource, "form": form, "hours": _hours(resource), "partial": True,
     })  # fmt: skip
 
 

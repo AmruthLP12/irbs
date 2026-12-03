@@ -1,0 +1,33 @@
+{# Booking form body. Full page (booking_form.html) or inline HTMX panel on the calendar (partial). #}
+<div id="book-panel">
+{% if done %}
+  <div class="alert alert-success" role="status"><i data-lucide="circle-check" class="size-5"></i><span>{{ done_message }}</span></div>
+  <div class="flex gap-2 mt-3">
+    <a class="btn btn-sm btn-primary" href="{% if done|length == 1 %}{% url 'booking_detail' done.0.reference %}{% else %}{% url 'my_bookings' %}{% endif %}">View {% if done|length == 1 %}booking{% else %}my bookings{% endif %}</a>
+    <button type="button" class="btn btn-sm btn-ghost" hx-get="{% url 'booking_create' %}?resource={{ resource.pk }}" hx-target="#book-panel" hx-swap="outerHTML">Book another time</button>
+  </div>
+{% else %}
+  <form method="post" novalidate {% if partial %}action="{% url 'booking_create' %}" hx-post="{% url 'booking_create' %}" hx-target="#book-panel" hx-swap="outerHTML"{% endif %}>
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-error mb-4" role="alert"><i data-lucide="triangle-alert" class="size-5"></i><span>{{ e }}</span></div>{% endfor %}
+    {% if partial %}{{ form.resource.as_hidden }}{% endif %}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {% for field in form %}
+        {% if partial and field.name == "resource" %}
+        {% elif field.name == "whole_day" %}<div class="sm:col-span-2 mb-4"><label class="flex items-center gap-2 font-medium">{{ field }} {{ field.label }}</label><p class="text-xs opacity-70 mt-1">{{ field.help_text }}</p></div>
+        {% elif field.name in "purpose notes title resource beneficiary on_behalf_reason repeat_until" %}<div class="sm:col-span-2">{% include "includes/field.html" %}</div>
+        {% else %}{% include "includes/field.html" %}{% endif %}
+      {% endfor %}
+    </div>
+    <p class="text-sm opacity-80 mb-3">Times are in institution time. {% if resource and resource.rule.approval_mode == "REQUIRED" %}This resource needs approval; your request will be <strong>pending</strong> until reviewed{% if perms.bookings.manage_any_booking %} (managers skip this){% endif %}.{% elif resource %}This resource confirms bookings automatically when the time is free.{% endif %}</p>
+    <div class="flex gap-2"><button class="btn btn-primary" type="submit">{% if booking %}Save changes{% else %}Submit booking{% endif %}</button>
+      {% if not partial %}<a class="btn btn-ghost" href="{% if booking %}{% url 'booking_detail' booking.reference %}{% else %}{% url 'calendar' %}{% endif %}">Cancel</a>{% endif %}</div>
+  </form>
+  <script>
+    (function () {
+      const f = document.currentScript.previousElementSibling, w = f.querySelector('[name=whole_day]'), e = f.querySelector('[name=end]');
+      if (w && e) { const s = () => { e.disabled = w.checked; }; w.addEventListener('change', s); s(); }
+    })();
+  </script>
+{% endif %}
+</div>

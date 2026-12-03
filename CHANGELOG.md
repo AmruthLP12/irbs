@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — Phase 7 (notifications and reports)
+
+- `notifications` app: in-app notifications for request submitted, approved, rejected, cancelled, changed, resource unavailable (block) and upcoming-booking reminders. Unread badge in the sidebar, `/notifications/` list, mark read / mark all read, per-user email switch.
+- People are never notified of their own actions; staff hear about owners' actions and owners about staff actions. A multi-day request is one notification.
+- Notifications run in a savepoint and never fail a booking. Email is optional: `NOTIFICATION_EMAIL=True` plus SMTP settings and `SITE_URL`; sent after commit, errors only logged.
+- `manage.py send_booking_reminders --hours 24` (run from cron); each booking is reminded once.
+- `reports` app (`bookings.view_reports`; coordinators see only their resources): counts by status, utilization per resource, most/least used, by category/department/user, bookings in period.
+  Utilization = booked hours / (opening hours - blocked hours); only confirmed and completed bookings starting in the period count.
+- CSV export of bookings and resource utilization (formula-injection safe, audited as `report.exported`).
+
+## Unreleased — Calendar and booking rework
+
+- Calendar page: choose one resource first; its calendar, opening hours, rules and the booking form then appear on the same page (no page change). Slot drag fills the form; a booking refreshes the calendar.
+- Orientation switch: dates across the top (default) or dates down the side with hours across. The choice is remembered.
+- Fixed the empty "Today" button in the toolbar.
+- Multi-day bookings: "Book every open day until" and "Whole opening hours" create one booking per open day, all-or-nothing (`Booking.series`). A multi-day approval request is decided as a whole.
+- Operating hours: "Open 24 hours" checkbox per row; a booking may end at midnight on such resources.
+- Admin portal link opens in a new tab; its path comes from `ADMIN_URL` in `.env` (default `admin`).
+- Sign-out asks for confirmation.
+- Managers (superusers, `manage_any_booking`, the resource's coordinators) skip approval for their own bookings.
+
 ## Unreleased — Phase 6 (approvals and audit)
 
 - `approvals` app: inbox of pending requests, approve / reject (reason required), decision history. HTMX row actions with plain-POST fallback.

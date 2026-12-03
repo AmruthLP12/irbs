@@ -402,3 +402,14 @@ def test_rules_and_schedule_changes_are_audited(client, admin, cat):
     client.post(reverse("resource_schedule", args=[res.pk]), sched_post(res, [(0, "08:00", "12:00")]))
     e = AuditLog.objects.get(action="resource.schedule_changed")
     assert e.before_data["hours"] == [] and e.after_data["hours"] == ["Monday 08:00-12:00"]
+
+
+def test_schedule_form_open_24_hours():
+    from datetime import time
+
+    from apps.resources.forms import ScheduleForm
+
+    f = ScheduleForm({"weekday": 2, "all_day": "on"})
+    assert f.is_valid(), f.errors
+    assert f.cleaned_data["opens_at"] == time(0) and f.cleaned_data["closes_at"] == time(23, 59, 59)
+    assert not ScheduleForm({"weekday": 2, "opens_at": "09:00"}).is_valid()  # closing time missing

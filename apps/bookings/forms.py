@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from apps.organization.models import Department
 from apps.resources.models import Resource
@@ -12,7 +13,18 @@ DT_FORMATS = ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M"]
 class BookingForm(forms.Form):
     resource = forms.ModelChoiceField(queryset=Resource.objects.none())
     start = forms.DateTimeField(widget=DT, input_formats=DT_FORMATS, label="Starts")
-    end = forms.DateTimeField(widget=DT, input_formats=DT_FORMATS, label="Ends")
+    end = forms.DateTimeField(widget=DT, input_formats=DT_FORMATS, label="Ends", required=False)
+    whole_day = forms.BooleanField(
+        required=False,
+        label="Whole opening hours",
+        help_text="Use each day's full opening hours; the end time is ignored.",
+    )
+    repeat_until = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        label="Book every open day until",
+        help_text="Multi-day event: same times each open day from the start date (closed days skipped).",
+    )
     title = forms.CharField(max_length=200)
     purpose = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
     participant_count = forms.IntegerField(min_value=1, required=False, label="Expected participants")
@@ -36,8 +48,22 @@ class BookingForm(forms.Form):
             self.fields["beneficiary"].queryset = get_user_model().objects.filter(is_active=True)
         else:  # never offered, never accepted
             del self.fields["beneficiary"], self.fields["on_behalf_reason"]
-        if lock_resource:
+        if lock_resource:  # editing: one booking, resource fixed
             self.fields["resource"].disabled = True
+            del self.fields["whole_day"], self.fields["repeat_until"]
+            self.fields["end"].required = True
+
+    def clean(self):
+        c = super().clean()
+        start, end, last = c.get("start"), c.get("end"), c.get("repeat_until")
+        if start and not c.get("whole_day") and not self.errors.get("end"):
+            if not end and "end" in self.fields and self.fields["end"].required is False:
+                self.add_error("end", "Choose an end time, or tick whole opening hours.")
+            elif end and last and timezone.localtime(end).date() != timezone.localtime(start).date():
+                self.add_error("end", "For several days, the end time must be on the first day.")
+        if start and last and last < timezone.localtime(start).date():
+            self.add_error("repeat_until", "This cannot be before the start date.")
+        return c
 
     def clean_participant_count(self):
         n = self.cleaned_data.get("participant_count")

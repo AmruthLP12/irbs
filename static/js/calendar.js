@@ -84,6 +84,7 @@
       height: narrow ? '70vh' : '75vh',
       headerToolbar: {start: 'prev,next today', center: 'title', end: narrow ? mobileViews : views},
       buttonText: {
+        today: 'Today',
         resourceTimeGridDay: 'Day', resourceTimeGridWeek: 'Week', resourceTimelineWeek: 'Timeline',
         timeGridDay: 'Day', timeGridWeek: 'Week', dayGridMonth: 'Month', listWeek: 'List',
       },

@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, time
 
 from django import forms
 from django.conf import settings
@@ -126,7 +126,13 @@ class ResourceForm(forms.ModelForm):
         return img
 
 
+ALL_DAY = (time(0, 0), time(23, 59, 59))  # "open 24 hours" is stored as 00:00 to end of day
+
+
 class ScheduleForm(forms.ModelForm):
+    field_order = ("weekday", "all_day", "opens_at", "closes_at", "valid_from", "valid_until")
+    all_day = forms.BooleanField(required=False, label="Open 24 hours")
+
     class Meta:
         model = ResourceSchedule
         fields = ("weekday", "opens_at", "closes_at", "valid_from", "valid_until")
@@ -136,6 +142,23 @@ class ScheduleForm(forms.ModelForm):
             "valid_from": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "valid_until": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["opens_at"].required = self.fields["closes_at"].required = False
+        i = self.instance
+        if i.pk and i.opens_at and i.closes_at and i.opens_at == ALL_DAY[0] and i.closes_at >= ALL_DAY[1]:
+            self.initial["all_day"] = True
+
+    def clean(self):
+        data = super().clean()
+        if data.get("all_day"):
+            data["opens_at"], data["closes_at"] = ALL_DAY
+        elif not self.errors and self.has_changed():
+            for f in ("opens_at", "closes_at"):
+                if not data.get(f):
+                    self.add_error(f, "This field is required.")
+        return data
 
 
 class BaseScheduleFormSet(forms.BaseInlineFormSet):

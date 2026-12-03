@@ -3,6 +3,7 @@
 
 @source "../../templates/**/*.html";
 @source "../../apps/**/*.html";
+@source "../js/*.js";
 
 /* Warm paper + deep teal. Contrast-checked pairs (AA or better). */
 @plugin "daisyui/theme" {

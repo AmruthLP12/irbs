@@ -2,7 +2,7 @@
   <td><a class="link font-medium" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a>
     {% if b.purpose %}<p class="text-xs opacity-70 max-w-xs">{{ b.purpose|truncatechars:120 }}</p>{% endif %}</td>
   <td>{{ b.resource.name }}</td>
-  <td class="text-sm whitespace-nowrap">{{ b.start_at|date:"D j M Y" }}<br>{{ b.start_at|time:"H:i" }}–{{ b.end_at|time:"H:i" }}</td>
+  <td class="text-sm whitespace-nowrap">{{ b.start_at|date:"D j M Y" }}{% if b.days|length > 1 %} → {{ b.last_day|date:"D j M" }}{% endif %}<br>{{ b.start_at|time:"H:i" }}–{{ b.end_at|time:"H:i" }}{% if b.days|length > 1 %}<br><span class="badge badge-sm badge-outline">{{ b.days|length }} days, decided together</span>{% endif %}</td>
   <td>{{ b.owner.name }}{% if b.beneficiary %}<br><span class="text-xs opacity-70">entered by {{ b.requester.name }}</span>{% endif %}</td>
   <td class="min-w-64">
     {% if b.problems %}<div class="alert alert-warning text-sm mb-2" role="alert"><i data-lucide="triangle-alert" class="size-4"></i>

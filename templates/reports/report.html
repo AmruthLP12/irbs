@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold mb-4">Reports</h1>
+<form method="get" role="search" class="card bg-base-100 border border-base-300 mb-6"><div class="card-body p-4 flex-row flex-wrap items-end gap-3">
+  <div><label class="label-text block mb-1" for="id_start">From</label>{{ form.start }}</div>
+  <div><label class="label-text block mb-1" for="id_end">To</label>{{ form.end }}</div>
+  <div><label class="label-text block mb-1" for="id_category">Category</label>{{ form.category }}</div>
+  <div><label class="label-text block mb-1" for="id_resource">Resource</label>
+    <select name="resource" id="id_resource" class="select"><option value="">All</option>
+      {% for r in all_resources %}<option value="{{ r.pk }}" {% if form.resource.value|stringformat:"s" == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></div>
+  <div><label class="label-text block mb-1" for="id_department">Department</label>{{ form.department }}</div>
+  <button class="btn btn-primary">Show report</button>
+  {% for e in form.non_field_errors %}<p class="text-error text-sm w-full">{{ e }}</p>{% endfor %}
+  {% for f in form %}{% for e in f.errors %}<p class="text-error text-sm w-full">{{ f.label }}: {{ e }}</p>{% endfor %}{% endfor %}
+</div></form>
+
+{% if data %}
+<section aria-label="Booking counts" class="grid gap-3 sm:grid-cols-3 lg:grid-cols-5 mb-6">
+  {% for label, n in data.totals.items %}
+  <div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><p class="text-sm opacity-70">{{ label }}</p><p class="text-3xl font-semibold">{{ n }}</p></div></div>
+  {% endfor %}
+</section>
+
+<section class="mb-8">
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <h2 class="font-display text-xl font-semibold">Resource utilization</h2>
+    <a class="btn btn-sm btn-outline" href="?{{ export_query }}&export=resources"><i data-lucide="download" class="size-4"></i> CSV</a>
+  </div>
+  <p class="text-sm opacity-80 mb-2">Utilization = booked hours ÷ (opening hours − blocked hours). Only confirmed and completed bookings that start in the period count as use; pending, rejected and cancelled do not. Raw counts are shown separately.</p>
+  <div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table table-sm">
+    <thead><tr><th>Resource</th><th>Category</th><th class="text-right">Bookings</th><th class="text-right">Pending</th><th class="text-right">Rejected</th><th class="text-right">Cancelled</th><th class="text-right">Booked h</th><th class="text-right">Opening h</th><th class="text-right">Blocked h</th><th class="text-right">Utilization</th></tr></thead>
+    <tbody>{% for r in data.resources %}<tr>
+      <td>{{ r.resource.name }}</td><td>{{ r.resource.category.name }}</td>
+      <td class="text-right">{{ r.used }}</td><td class="text-right">{{ r.pending }}</td><td class="text-right">{{ r.rejected }}</td><td class="text-right">{{ r.cancelled }}</td>
+      <td class="text-right">{{ r.booked_h }}</td><td class="text-right">{{ r.available_h }}</td><td class="text-right">{{ r.blocked_h }}</td>
+      <td class="text-right font-medium">{% if r.utilization is None %}—{% else %}{{ r.utilization }}%{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="10" class="text-center py-8 opacity-70">No resources in scope.</td></tr>{% endfor %}</tbody></table></div>
+  {% if data.most_used %}<div class="grid gap-3 sm:grid-cols-2 mt-3 text-sm">
+    <div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><h3 class="font-semibold">Most used</h3><ol class="list-decimal ml-5">{% for r in data.most_used %}<li>{{ r.resource.name }} — {{ r.utilization }}%</li>{% endfor %}</ol></div></div>
+    {% if data.least_used %}<div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><h3 class="font-semibold">Least used</h3><ol class="list-decimal ml-5">{% for r in data.least_used %}<li>{{ r.resource.name }} — {{ r.utilization }}%</li>{% endfor %}</ol></div></div>{% endif %}
+  </div>{% endif %}
+</section>
+
+<section class="grid gap-4 lg:grid-cols-3 mb-8">
+  <div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><h2 class="font-semibold">By category</h2>
+    <table class="table table-sm"><thead><tr><th>Category</th><th class="text-right">Bookings</th><th class="text-right">Hours</th></tr></thead><tbody>
+    {% for name, n, h in data.by_category %}<tr><td>{{ name }}</td><td class="text-right">{{ n }}</td><td class="text-right">{{ h }}</td></tr>{% empty %}<tr><td colspan="3" class="opacity-70">No bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><h2 class="font-semibold">By department</h2>
+    <table class="table table-sm"><thead><tr><th>Department</th><th class="text-right">Bookings</th><th class="text-right">Hours</th></tr></thead><tbody>
+    {% for name, n, h in data.by_department %}<tr><td>{{ name }}</td><td class="text-right">{{ n }}</td><td class="text-right">{{ h }}</td></tr>{% empty %}<tr><td colspan="3" class="opacity-70">No bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card bg-base-100 border border-base-300"><div class="card-body p-4"><h2 class="font-semibold">By user (top 15)</h2>
+    <table class="table table-sm"><thead><tr><th>User</th><th class="text-right">Bookings</th><th class="text-right">Hours</th></tr></thead><tbody>
+    {% for name, n, h in data.by_user %}<tr><td>{{ name }}</td><td class="text-right">{{ n }}</td><td class="text-right">{{ h }}</td></tr>{% empty %}<tr><td colspan="3" class="opacity-70">No bookings.</td></tr>{% endfor %}</tbody></table></div></div>
+</section>
+{% if data.blocked_total %}<p class="text-sm mb-6"><i data-lucide="octagon-alert" class="size-4 inline"></i> {{ data.blocked_total }} opening hours were blocked (maintenance, closures) in this period.</p>{% endif %}
+
+<section>
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+    <h2 class="font-display text-xl font-semibold">Bookings in this period ({{ page.paginator.count }})</h2>
+    <a class="btn btn-sm btn-outline" href="?{{ export_query }}&export=bookings"><i data-lucide="download" class="size-4"></i> CSV</a>
+  </div>
+  <div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table table-sm">
+    <thead><tr><th>When</th><th>Resource</th><th>Title</th><th>Booked by</th><th>Department</th><th>Status</th></tr></thead>
+    <tbody>{% for b in page %}<tr>
+      <td class="whitespace-nowrap">{{ b.start_at|date:"D d M Y H:i" }}–{{ b.end_at|time:"H:i" }}</td><td>{{ b.resource.name }}</td>
+      <td><a class="link" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a></td><td>{{ b.owner.name }}</td><td>{{ b.department.name|default:"" }}</td>
+      <td>{% include "includes/status_badge.html" with status=b.status label=b.get_status_display %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-center py-8 opacity-70">No bookings in this period.</td></tr>{% endfor %}</tbody></table></div>
+  {% include "includes/pagination.html" %}
+</section>
+{% endif %}
+{% endblock %}

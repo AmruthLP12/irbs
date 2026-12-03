@@ -22,6 +22,7 @@ ROLES = {
         "resources.manage_resource_rules",
         "bookings.manage_resource_blocks",
         "approvals.approve_booking",
+        "bookings.view_reports",  # limited to the resources they coordinate
     ],
     DEPT_ADMIN: ["organization.view_department", "accounts.view_user"],
     RESOURCE_ADMIN: [

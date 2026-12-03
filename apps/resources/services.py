@@ -69,3 +69,83 @@ def save_resource(*, actor, form):
 def operating_hours_for(resource, day):
     """Open intervals [(opens, closes)] for a date. Uses prefetched schedules if present."""
     return sorted((s.opens_at, s.closes_at) for s in resource.schedules.all() if s.applies_on(day))
+
+
+# --- interval rules (no conflict checks; those belong to the booking engine) ---------------
+def closed_periods(resource, first_day, last_day):
+    """Aware (start, end) periods in [first_day, last_day] when the resource is closed."""
+    from datetime import datetime, timedelta
+    from datetime import time as dtime
+
+    from django.utils import timezone
+
+    tz = timezone.get_current_timezone()
+    out = []
+    day = first_day
+    while day <= last_day:
+        cursor = dtime.min
+        for opens, closes in operating_hours_for(resource, day):
+            if opens > cursor:
+                out.append((day, cursor, day, opens))
+            cursor = closes
+        end_day = day + timedelta(days=1)
+        out.append((day, cursor, end_day, dtime.min))  # last gap runs to the next midnight
+        day = end_day
+    return [
+        (
+            timezone.make_aware(datetime.combine(d1, t1), tz),
+            timezone.make_aware(datetime.combine(d2, t2), tz),
+        )
+        for d1, t1, d2, t2 in out
+        if (d1, t1) != (d2, t2)
+    ]
+
+
+def validate_interval(resource, start, end, *, now=None):
+    """Return a list of human-readable rule violations for a requested time interval
+    (empty list = within the resource's rules). Does NOT check conflicts with other bookings."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    errors = []
+    if not resource.is_active:
+        return ["This resource is not open for new bookings."]
+    if resource.booking_mode != resource.BookingMode.TIME:
+        return ["This resource is booked by date, not by time."]
+    if start >= end:
+        return ["The end must be after the start."]
+    now = now or timezone.now()
+    rule = getattr(resource, "rule", None)
+    ls, le = timezone.localtime(start), timezone.localtime(end)
+
+    opens = operating_hours_for(resource, ls.date())
+    same_day = le.date() == ls.date()
+    if not same_day:
+        errors.append("A booking must start and end on the same day.")
+    elif not any(o <= ls.time() and le.time() <= c for o, c in opens):
+        errors.append("The requested time is outside the resource's operating hours.")
+
+    if rule:
+        minutes = (end - start).total_seconds() / 60
+        if rule.minimum_duration_minutes and minutes < rule.minimum_duration_minutes:
+            errors.append(f"The minimum booking length is {rule.minimum_duration_minutes} minutes.")
+        if rule.maximum_duration_minutes and minutes > rule.maximum_duration_minutes:
+            errors.append(f"The maximum booking length is {rule.maximum_duration_minutes} minutes.")
+        step = rule.slot_interval_minutes
+        if step:
+            from_midnight = ls.hour * 60 + ls.minute
+            if from_midnight % step or minutes % step or ls.second or le.second:
+                errors.append(f"Bookings must start and end on {step}-minute slots.")
+        if start < now + timedelta(minutes=rule.minimum_notice_minutes):
+            if start < now:
+                errors.append("The start time is in the past.")
+            else:
+                errors.append(
+                    f"Bookings need at least {rule.minimum_notice_minutes} minutes' notice."
+                )
+        if rule.maximum_advance_days and start > now + timedelta(days=rule.maximum_advance_days):
+            errors.append(f"Bookings can be made at most {rule.maximum_advance_days} days ahead.")
+    elif start < now:
+        errors.append("The start time is in the past.")
+    return errors

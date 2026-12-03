@@ -33,7 +33,8 @@
             <ul class="menu w-full gap-1">
               <li><a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}class="menu-active" aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="size-4"></i> Dashboard</a></li>
               <li><a href="{% url 'resource_directory' %}" {% if request.path|slice:":11" == "/resources/" %}class="menu-active"{% endif %}><i data-lucide="layout-grid" class="size-4"></i> Resources</a></li>
-              {% if perms.accounts.manage_users %}<li><a href="{% url 'user_list' %}" {% if 'user' in request.resolver_match.url_name %}class="menu-active"{% endif %}><i data-lucide="users" class="size-4"></i> Users</a></li>{% endif %}
+              <li><a href="{% url 'calendar' %}" {% if request.resolver_match.url_name == 'calendar' %}class="menu-active" aria-current="page"{% endif %}><i data-lucide="calendar-days" class="size-4"></i> Calendar</a></li>
+          {% if perms.accounts.manage_users %}<li><a href="{% url 'user_list' %}" {% if 'user' in request.resolver_match.url_name %}class="menu-active"{% endif %}><i data-lucide="users" class="size-4"></i> Users</a></li>{% endif %}
               {% if perms.organization.view_department %}<li><a href="{% url 'department_list' %}" {% if 'department' in request.resolver_match.url_name %}class="menu-active"{% endif %}><i data-lucide="building-2" class="size-4"></i> Departments</a></li>{% endif %}
               {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"><i data-lucide="settings" class="size-4"></i> Administration</a></li>{% endif %}
             </ul>

@@ -49,6 +49,7 @@ def detail(request, pk):
         "rule": getattr(resource, "rule", None),
         "week": week,
         "today_hours": services.operating_hours_for(resource, today),
+        "timezone": timezone.get_current_timezone_name(),
         "can_edit": services.can_manage_resources(request.user),
         "can_edit_schedule": services.can_edit_schedule(request.user, resource),
         "can_edit_rules": services.can_edit_rules(request.user, resource),

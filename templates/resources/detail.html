@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ resource.name }}{% endblock %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'vendor/event-calendar.min.css' %}">{% endblock %}
 {% block content %}
 <nav class="text-sm breadcrumbs mb-2" aria-label="Breadcrumb"><ul><li><a href="{% url 'resource_directory' %}">Resources</a></li><li>{{ resource.name }}</li></ul></nav>
 <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
@@ -27,6 +29,10 @@
         </dl>{% endif %}
       </div>
     </section>
+    {% if resource.is_active and resource.booking_mode == "TIME" %}
+    <section aria-labelledby="avail-h"><h2 id="avail-h" class="font-semibold mb-2">Availability</h2>
+      {% include "bookings/_calendar_panel.html" %}</section>
+    {% endif %}
     <section class="card bg-base-100 border border-base-300"><div class="card-body">
       <h2 class="font-semibold">Operating hours</h2>
       <table class="table table-sm max-w-md">
@@ -76,4 +82,8 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/event-calendar.min.js' %}"></script>
+<script src="{% static 'js/calendar.js' %}"></script>
 {% endblock %}

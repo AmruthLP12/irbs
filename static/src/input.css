@@ -41,3 +41,10 @@
 
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+
+/* Closed-hours shading: a hatch pattern, not colour alone. */
+.ec-closed, .ec-closed-swatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, oklch(60% 0.02 220 / 0.28) 5px 6px);
+  background-color: oklch(92% 0.01 90 / 0.7);
+}
+.ec { --ec-border-color: var(--color-base-300); --ec-today-bg-color: oklch(96% 0.03 195); --ec-text-color: var(--color-base-content); }

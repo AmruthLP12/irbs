@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Calendar{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'vendor/event-calendar.min.css' %}">{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold">Calendar</h1>
+<p class="opacity-80 mb-6">See when resources are open and check a time before you book.</p>
+<div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
+  <aside class="card bg-base-100 border border-base-300 h-fit"><div class="card-body gap-3 p-4">
+    <div><label for="cal-category" class="label-text font-medium mb-1 block">Category</label>
+      <select id="cal-category" class="select w-full"><option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></div>
+    <fieldset><legend class="label-text font-medium mb-1">Resources</legend>
+      <div id="cal-resources" class="max-h-72 overflow-y-auto"></div>
+      <p id="cal-limit" class="text-xs opacity-70 mt-1" hidden></p></fieldset>
+  </div></aside>
+  <section class="min-w-0">{% include "bookings/_calendar_panel.html" %}</section>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/event-calendar.min.js' %}"></script>
+<script src="{% static 'js/calendar.js' %}"></script>
+{% endblock %}

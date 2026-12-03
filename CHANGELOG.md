@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Phase 4 (calendar)
+- **EventCalendar 5.22.0 (MIT) verified** from the published bundle and in the browser: Resource
+  Time Grid Day/Week, Resource Timeline Week, Month, List all render with Django data and no console
+  errors. Single self-hosted bundle (`npm run vendor`); no paid add-ons. The working calendar page
+  served as the proof of concept.
+- New `bookings` app (no models yet): `/calendar/` page and JSON endpoints
+  `/api/calendar/{resources,events,check}/`. Resources and events are always loaded from Django;
+  anonymous API calls get 401 JSON; unknown/inactive resources are 404.
+- Events currently = closed-hours background shading from real schedules (hatched, with legend).
+  Bookings and blocks join in Phase 5, filtered by `ResourceBookingRule.calendar_visibility`.
+- `resources.services.validate_interval` (hours, same-day, min/max duration, slot grid, notice,
+  advance window, past, inactive, date-mode) is the shared rule check; Phase 5 adds conflict checks.
+- Selecting a slot (drag) or using the keyboard-accessible "Check a time" form asks the server for
+  a verdict. It is advisory; no booking is created. The "continue to booking" step lands in Phase 5.
+- Category/resource filters, per-resource calendar on the detail page, mobile fallback (Day + List,
+  two resources by default). Drag/drop/resize editing is not enabled (nothing to edit yet).
+- Server and calendar share the institution timezone; naive input is read as institution time.
+
 ## Unreleased — Phase 3 (dynamic resources)
 - New `resources` app: `ResourceCategory`, `ResourceFeature`, `Resource` (time/date booking mode,
   location, capacity, validated image upload, descriptive `attributes`), `ResourceSchedule`

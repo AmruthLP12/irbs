@@ -10,6 +10,7 @@ urlpatterns = [
     path("accounts/", include("apps.accounts.urls")),
     path("departments/", include("apps.organization.urls")),
     path("resources/", include("apps.resources.urls")),
+    path("", include("apps.bookings.urls")),
     path("", views.dashboard, name="dashboard"),
 ]
 if settings.DEBUG:

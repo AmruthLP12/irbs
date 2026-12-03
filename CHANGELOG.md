@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Phase 8 (hardening and deployment)
+
+- Login throttling: 5 failures per username / 30 per address in 15 minutes (before the password is checked, no account enumeration); password-reset requests limited per address. Stored in the database (`ThrottleEvent`), no cache server needed.
+- Content-Security-Policy, Permissions-Policy and `X-Frame-Options`; all inline scripts and handlers moved to `static/js/app.js` (`data-dialog-open`, `data-confirm`, ...).
+- Audit of sign-in, failed sign-in, lockout and password change (with client address; no secrets).
+- Sessions last 8 hours (`SESSION_COOKIE_AGE`); `SECURE_HSTS_PRELOAD` is an explicit setting.
+- Fixed production `collectstatic` (source-map references stripped from vendored files; Tailwind source moved to `assets/input.css`). `gunicorn` added.
+- Tests: route-by-route anonymous access matrix, throttling and headers, structural accessibility checks, query-count (no N+1) tests.
+- Docs: `docs/deployment.md` (nginx, systemd, cron, env, upgrades), backup script `deploy/backup.sh`, restore procedure (rehearsed on PostgreSQL, constraints survive), `docs/security-review.md`.
+
 ## Unreleased — Phase 7 (notifications and reports)
 
 - `notifications` app: in-app notifications for request submitted, approved, rejected, cancelled, changed, resource unavailable (block) and upcoming-booking reminders. Unread badge in the sidebar, `/notifications/` list, mark read / mark all read, per-user email switch.

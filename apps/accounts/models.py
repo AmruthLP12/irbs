@@ -23,3 +23,18 @@ class User(AbstractUser):
     @property
     def name(self):
         return self.display_name or self.get_full_name() or self.username
+
+
+class ThrottleEvent(models.Model):
+    """One countable event (failed login, password-reset request) for rate limiting. Stored in the
+    database so limits hold across worker processes without Redis or a shared cache."""
+
+    scope = models.CharField(max_length=30)  # e.g. "login:user", "login:ip", "reset:ip"
+    key = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["scope", "key", "created_at"])]
+
+    def __str__(self):
+        return f"{self.scope}:{self.key}"

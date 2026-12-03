@@ -39,6 +39,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "conf.urls"
@@ -84,6 +85,17 @@ AUTH_PASSWORD_VALIDATORS = [
     )
 ]
 
+# Sessions and security headers
+SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=8 * 3600)  # seconds (8 h working day)
+SESSION_COOKIE_SAMESITE = "Lax"
+CSP_REPORT_ONLY = env.bool("CSP_REPORT_ONLY", default=False)  # True to trial a stricter policy
+# Login throttling (apps.accounts.throttle). TRUST_X_FORWARDED_FOR only behind your own proxy.
+LOGIN_MAX_FAILURES = env.int("LOGIN_MAX_FAILURES", default=5)  # per username
+LOGIN_MAX_FAILURES_PER_IP = env.int("LOGIN_MAX_FAILURES_PER_IP", default=30)
+LOGIN_LOCKOUT_MINUTES = env.int("LOGIN_LOCKOUT_MINUTES", default=15)
+RESET_MAX_REQUESTS_PER_IP = env.int("RESET_MAX_REQUESTS_PER_IP", default=10)  # password-reset requests/hour
+TRUST_X_FORWARDED_FOR = env.bool("TRUST_X_FORWARDED_FOR", default=False)
+
 LANGUAGE_CODE = "en-us"
 # URL prefix of the Django admin portal (no slashes). Change it in .env to hide it from scanners.
 ADMIN_URL = env("ADMIN_URL", default="admin").strip("/") or "admin"
@@ -93,9 +105,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = env.path("STATIC_ROOT", default=str(BASE_DIR / "staticfiles"))
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = env.path("MEDIA_ROOT", default=str(BASE_DIR / "media"))  # uploaded images; back this up
 
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", default="localhost")

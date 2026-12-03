@@ -23,11 +23,5 @@
     <div class="flex gap-2"><button class="btn btn-primary" type="submit">{% if booking %}Save changes{% else %}Submit booking{% endif %}</button>
       {% if not partial %}<a class="btn btn-ghost" href="{% if booking %}{% url 'booking_detail' booking.reference %}{% else %}{% url 'calendar' %}{% endif %}">Cancel</a>{% endif %}</div>
   </form>
-  <script>
-    (function () {
-      const f = document.currentScript.previousElementSibling, w = f.querySelector('[name=whole_day]'), e = f.querySelector('[name=end]');
-      if (w && e) { const s = () => { e.disabled = w.checked; }; w.addEventListener('change', s); s(); }
-    })();
-  </script>
 {% endif %}
 </div>

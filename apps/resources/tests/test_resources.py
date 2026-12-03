@@ -175,7 +175,8 @@ def test_image_upload_validation(client, admin, cat, settings, tmp_path):
     ok = client.post(reverse("resource_create"), resource_payload(cat, image=png()))
     assert ok.status_code == 302
     stored = Resource.objects.get().image.name
-    assert stored.startswith("resources/") and "a.png" not in stored  # filename not trusted
+    assert stored.startswith("resources/") and not stored.endswith("/a.png")  # filename not trusted
+    assert len(stored.rsplit("/", 1)[1].split(".")[0]) == 32  # random uuid name
     bad = SimpleUploadedFile("evil.png", b"<?php echo 1;", content_type="image/png")
     r = client.post(reverse("resource_create"), resource_payload(cat, code="X2", image=bad))
     assert r.status_code == 200 and Resource.objects.count() == 1

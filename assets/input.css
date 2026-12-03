@@ -1,9 +1,9 @@
 @import "tailwindcss";
 @plugin "daisyui" { themes: false; }
 
-@source "../../templates/**/*.html";
-@source "../../apps/**/*.html";
-@source "../js/*.js";
+@source "../templates/**/*.html";
+@source "../apps/**/*.html";
+@source "../static/js/*.js";
 
 /* Warm paper + deep teal. Contrast-checked pairs (AA or better). */
 @plugin "daisyui/theme" {

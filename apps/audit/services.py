@@ -27,13 +27,15 @@ def snapshot(obj, fields):
 
 
 def record(*, actor, action, obj=None, object_type="", object_id="", summary, before=None, after=None,
-           reason="", is_override=False):  # fmt: skip
+           reason="", is_override=False,
+           ip=None):  # fmt: skip
     """Append an audit entry. Call inside the service's transaction."""
     if obj is not None:
         object_type, object_id = obj._meta.model_name, obj.pk
     return AuditLog.objects.create(
         actor=actor if getattr(actor, "pk", None) else None, action=action, object_type=object_type,
         object_id=str(object_id), summary=summary[:300], reason=reason, is_override=is_override,
+        ip_address=ip,
         before_data=_clean(before) if before is not None else None,
         after_data=_clean(after) if after is not None else None,
     )  # fmt: skip

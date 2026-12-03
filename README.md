@@ -6,7 +6,7 @@ Django monolith. Specs: `docs/prod.md`, `docs/architecture.md`, `docs/essential-
 ```bash
 uv sync
 npm install
-npm run build          # copies vendor JS/CSS to static/vendor and builds Tailwind + daisyUI
+npm run build          # (Tailwind source: assets/input.css) copies vendor JS/CSS to static/vendor and builds Tailwind + daisyUI
 cp .env.example .env   # then set SECRET_KEY
 uv run python manage.py migrate
 uv run python manage.py createsuperuser
@@ -26,4 +26,6 @@ uv run pytest          # tests
 uv run ruff check .    # lint
 uv run python manage.py check
 ```
+Production deployment, backup and restore: `docs/deployment.md`. Security review: `docs/security-review.md`.
+
 Settings: `conf.settings.dev` (manage.py default), `conf.settings.prod` (wsgi/asgi default).

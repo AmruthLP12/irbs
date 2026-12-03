@@ -35,7 +35,7 @@
     <section class="card bg-base-100 border border-base-300"><div class="card-body">
       <h2 class="font-semibold">Cancel this booking</h2>
       <form method="post" action="{% url 'booking_cancel' booking.reference %}" class="space-y-3"
-            onsubmit="return confirm('Cancel this booking? This cannot be undone.');">
+            data-confirm="Cancel this booking? This cannot be undone.">
         {% csrf_token %}
         <label class="label-text block" for="id_reason">Reason (required if you are cancelling someone else's booking)</label>
         <textarea id="id_reason" name="reason" rows="2" class="textarea w-full"></textarea>

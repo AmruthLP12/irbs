@@ -1,0 +1,37 @@
+{% if page %}
+<ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  {% for r in page %}
+  <li class="card bg-base-100 border border-base-300 overflow-hidden {% if not r.is_active %}opacity-75{% endif %}">
+    <figure class="h-40 bg-base-300 grid place-items-center">
+      {% if r.image %}<img src="{{ r.image.url }}" alt="" class="w-full h-full object-cover" loading="lazy">
+      {% else %}<i data-lucide="{{ r.category.icon|default:'box' }}" class="size-12 opacity-40"></i>{% endif %}
+    </figure>
+    <div class="card-body gap-2 p-4">
+      <div class="flex items-start justify-between gap-2">
+        <h2 class="card-title font-display text-lg"><a class="link link-hover" href="{% url 'resource_detail' r.pk %}">{{ r.name }}</a></h2>
+        {% if not r.is_active %}<span class="badge badge-warning shrink-0"><i data-lucide="eye-off" class="size-3"></i> Inactive</span>{% endif %}
+      </div>
+      <p class="text-sm"><span class="badge badge-ghost">{{ r.category.name }}</span> <span class="opacity-70">{{ r.code }}</span></p>
+      <ul class="text-sm space-y-1">
+        {% if r.location_display %}<li class="flex gap-2"><i data-lucide="map-pin" class="size-4 mt-0.5 shrink-0"></i>{{ r.location_display }}</li>{% endif %}
+        {% if r.capacity %}<li class="flex gap-2"><i data-lucide="users" class="size-4 mt-0.5 shrink-0"></i>Capacity {{ r.capacity }}</li>{% endif %}
+        <li class="flex gap-2"><i data-lucide="clock" class="size-4 mt-0.5 shrink-0"></i>
+          {% if r.today_hours %}Open today {% for o,c in r.today_hours %}{{ o|time:"H:i" }}–{{ c|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Closed today{% endif %}</li>
+      </ul>
+      <div class="flex flex-wrap gap-1">
+        {% for f in r.features.all|slice:":4" %}<span class="badge badge-outline badge-sm">{{ f.name }}</span>{% endfor %}
+        {% if r.features.all|length > 4 %}<span class="badge badge-ghost badge-sm">+{{ r.features.all|length|add:"-4" }}</span>{% endif %}
+      </div>
+      <div class="card-actions mt-2"><a class="btn btn-sm btn-primary" href="{% url 'resource_detail' r.pk %}">View details</a></div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% include "includes/pagination.html" %}
+{% else %}
+<div class="card bg-base-100 border border-base-300"><div class="card-body items-center text-center py-12">
+  <i data-lucide="search-x" class="size-10 opacity-50"></i>
+  <p class="font-medium">No resources match your search.</p>
+  <p class="text-sm opacity-70">Try clearing a filter.</p>
+</div></div>
+{% endif %}

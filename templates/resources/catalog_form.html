@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold mb-6">{{ title }}</h1>
+<form method="post" novalidate class="card bg-base-100 border border-base-300 max-w-xl"><div class="card-body">
+  {% csrf_token %}
+  {% for field in form %}
+    {% if field.name == "is_active" %}<label class="mb-4 flex items-center gap-2">{{ field }} Active</label>
+    {% else %}{% include "includes/field.html" %}{% endif %}
+  {% endfor %}
+  <div class="flex gap-2"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-ghost" href="{% url list_name|add:'_list' %}">Cancel</a></div>
+</div></form>
+{% endblock %}

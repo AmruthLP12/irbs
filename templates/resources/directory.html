@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Resources{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div>
+    <h1 class="font-display text-3xl font-semibold">Resource directory</h1>
+    <p class="opacity-80">Rooms, equipment, vehicles and more.</p>
+  </div>
+  {% if can_manage %}
+  <div class="flex flex-wrap gap-2">
+    <a class="btn btn-ghost btn-sm" href="{% url 'category_list' %}"><i data-lucide="folders" class="size-4"></i> Categories</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'feature_list' %}"><i data-lucide="sparkles" class="size-4"></i> Features</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'resource_create' %}"><i data-lucide="plus" class="size-4"></i> New resource</a>
+  </div>
+  {% endif %}
+</div>
+<form method="get" role="search" class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6 mb-6"
+      hx-get="{% url 'resource_directory' %}" hx-target="#results" hx-push-url="true"
+      hx-trigger="input delay:300ms, change">
+  <input type="search" name="q" value="{{ params.q }}" placeholder="Search name, code, description" aria-label="Search resources" class="input w-full lg:col-span-2">
+  <select name="category" aria-label="Category" class="select w-full">
+    <option value="">All categories</option>
+    {% for c in categories %}<option value="{{ c.pk }}" {% if params.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+  </select>
+  <input type="search" name="location" value="{{ params.location }}" placeholder="Location / building" aria-label="Location" class="input w-full">
+  <input type="number" min="1" name="capacity" value="{{ params.capacity }}" placeholder="Min capacity" aria-label="Minimum capacity" class="input w-full">
+  <select name="sort" aria-label="Sort by" class="select w-full">
+    <option value="">Default order</option>
+    <option value="name" {% if params.sort == "name" %}selected{% endif %}>Name</option>
+    <option value="category" {% if params.sort == "category" %}selected{% endif %}>Category</option>
+    <option value="location" {% if params.sort == "location" %}selected{% endif %}>Location</option>
+  </select>
+  {% if can_manage %}
+  <select name="status" aria-label="Status" class="select w-full">
+    <option value="active">Active</option>
+    <option value="inactive" {% if params.status == "inactive" %}selected{% endif %}>Inactive</option>
+    <option value="all" {% if params.status == "all" %}selected{% endif %}>All</option>
+  </select>
+  {% endif %}
+  <noscript><button class="btn">Apply</button></noscript>
+</form>
+<div id="results" aria-live="polite">{% include "resources/_results.html" %}</div>
+{% endblock %}

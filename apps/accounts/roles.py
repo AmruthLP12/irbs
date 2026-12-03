@@ -14,12 +14,12 @@ DEPT_ADMIN = "Department Administrator"
 RESOURCE_ADMIN = "Resource Administrator"
 SUPER_ADMIN = "Super Administrator"
 
-# group -> "app_label.codename" list. "*" = every permission of the project apps.
+# group -> "app_label.codename" list. "*" = every project permission; "app.*" = every one of an app.
 ROLES = {
     NORMAL_USER: [],
-    COORDINATOR: [],
+    COORDINATOR: ["resources.manage_resource_schedule", "resources.manage_resource_rules"],
     DEPT_ADMIN: ["organization.view_department", "accounts.view_user"],
-    RESOURCE_ADMIN: ["organization.view_department"],
+    RESOURCE_ADMIN: ["organization.view_department", "resources.*"],
     SUPER_ADMIN: ["*"],
 }
 PRIVILEGED_GROUPS = {SUPER_ADMIN}  # only a superuser may assign these
@@ -35,11 +35,11 @@ def sync_roles(using="default", **kwargs):
         if perms == ["*"]:
             qs = Permission.objects.using(using).filter(content_type__app_label__in=project_labels)
         else:
-            labels = [p.split(".") for p in perms]
             qs = Permission.objects.using(using).none()
-            for app, code in labels:
-                qs = qs | Permission.objects.using(using).filter(
-                    content_type__app_label=app, codename=code
-                )
+            for app, code in (p.split(".") for p in perms):
+                f = {"content_type__app_label": app}
+                if code != "*":
+                    f["codename"] = code
+                qs = qs | Permission.objects.using(using).filter(**f)
         # additive only: never strip permissions an administrator granted by hand
         group.permissions.add(*qs)

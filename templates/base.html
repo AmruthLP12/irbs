@@ -10,7 +10,48 @@
 <body class="min-h-screen bg-base-200 text-base-content">
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 btn btn-primary btn-sm">Skip to content</a>
   {% if user.is_authenticated %}
-    {% include "includes/shell.html" %}
+    <div class="drawer lg:drawer-open">
+      <input id="nav-drawer" type="checkbox" class="drawer-toggle" aria-label="Toggle navigation">
+      <div class="drawer-content flex flex-col min-w-0">
+        <header class="navbar bg-base-100 border-b border-base-300 lg:hidden">
+          <label for="nav-drawer" class="btn btn-ghost btn-square" aria-label="Open navigation"><i data-lucide="menu"></i></label>
+          <span class="font-display text-lg font-semibold">IRBS</span>
+        </header>
+        <main id="main" class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          {% include "includes/messages.html" %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+      <div class="drawer-side z-40">
+        <label for="nav-drawer" class="drawer-overlay" aria-label="Close navigation"></label>
+        <aside class="bg-neutral text-neutral-content w-64 min-h-full flex flex-col">
+          <div class="p-5 border-b border-white/10">
+            <p class="font-display text-xl font-semibold">IRBS</p>
+            <p class="text-xs opacity-70">Institutional Resource Booking</p>
+          </div>
+          <nav aria-label="Main" class="flex-1 p-3">
+            <ul class="menu w-full gap-1">
+              <li><a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}class="menu-active" aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="size-4"></i> Dashboard</a></li>
+              <li><a href="{% url 'resource_directory' %}" {% if request.path|slice:":11" == "/resources/" %}class="menu-active"{% endif %}><i data-lucide="layout-grid" class="size-4"></i> Resources</a></li>
+              {% if perms.accounts.manage_users %}<li><a href="{% url 'user_list' %}" {% if 'user' in request.resolver_match.url_name %}class="menu-active"{% endif %}><i data-lucide="users" class="size-4"></i> Users</a></li>{% endif %}
+              {% if perms.organization.view_department %}<li><a href="{% url 'department_list' %}" {% if 'department' in request.resolver_match.url_name %}class="menu-active"{% endif %}><i data-lucide="building-2" class="size-4"></i> Departments</a></li>{% endif %}
+              {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"><i data-lucide="settings" class="size-4"></i> Administration</a></li>{% endif %}
+            </ul>
+          </nav>
+          <div class="p-3 border-t border-white/10">
+            <ul class="menu w-full gap-1">
+              <li><a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}class="menu-active" aria-current="page"{% endif %}><i data-lucide="user" class="size-4"></i> <span class="truncate">{{ user.name }}</span></a></li>
+              <li><a href="{% url 'password_change' %}"><i data-lucide="key-round" class="size-4"></i> Change password</a></li>
+              <li>
+                <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                  <button type="submit" class="w-full text-left flex items-center gap-2"><i data-lucide="log-out" class="size-4"></i> Sign out</button>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
   {% else %}
     <main id="main" class="min-h-screen grid place-items-center p-4">{% block guest %}{% endblock %}</main>
   {% endif %}

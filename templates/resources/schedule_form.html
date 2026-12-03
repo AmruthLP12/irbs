@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Operating hours · {{ resource.name }}{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold">Operating hours</h1>
+<p class="opacity-80 mb-6">{{ resource.name }} · a day with no rows is closed. Add several rows for split hours.</p>
+<form method="post" novalidate class="card bg-base-100 border border-base-300 max-w-5xl"><div class="card-body">
+  {% csrf_token %}{{ formset.management_form }}
+  {% for e in formset.non_form_errors %}<div class="alert alert-error mb-4" role="alert">{{ e }}</div>{% endfor %}
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>Day</th><th>Opens</th><th>Closes</th><th>Valid from</th><th>Valid until</th><th>Remove</th></tr></thead>
+    <tbody>
+    {% for form in formset %}
+      <tr class="align-top">
+        {% for f in form.hidden_fields %}{{ f }}{% endfor %}
+        {% for f in form.visible_fields %}
+          <td class="[&_input:not([type=checkbox])]:input [&_select]:select [&_input]:w-full">
+            <label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+            {% for e in f.errors %}<p class="text-sm text-error mt-1" role="alert">{{ e }}</p>{% endfor %}
+          </td>
+        {% endfor %}
+      </tr>
+      {% if form.non_field_errors %}<tr><td colspan="6" class="text-error text-sm">{{ form.non_field_errors|join:" " }}</td></tr>{% endif %}
+    {% endfor %}
+    </tbody></table></div>
+  <p class="text-xs opacity-70">Save to add more blank rows. Times are in the institution timezone.</p>
+  <div class="flex gap-2"><button class="btn btn-primary" type="submit">Save hours</button><a class="btn btn-ghost" href="{% url 'resource_detail' resource.pk %}">Cancel</a></div>
+</div></form>
+{% endblock %}

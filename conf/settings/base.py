@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.organization",
+    "apps.resources",
 ]
 
 MIDDLEWARE = [
@@ -93,3 +94,8 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=False)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="irbs@localhost")
+
+# Operating hours seeded for a newly created resource (Mon–Fri). Editable per resource.
+DEFAULT_OPENING_HOURS = ("09:00", "17:00")
+DEFAULT_OPENING_WEEKDAYS = (0, 1, 2, 3, 4)
+MAX_IMAGE_UPLOAD_BYTES = 2 * 1024 * 1024

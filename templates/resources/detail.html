@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.name }}{% endblock %}
+{% block content %}
+<nav class="text-sm breadcrumbs mb-2" aria-label="Breadcrumb"><ul><li><a href="{% url 'resource_directory' %}">Resources</a></li><li>{{ resource.name }}</li></ul></nav>
+<div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+  <div>
+    <h1 class="font-display text-3xl font-semibold">{{ resource.name }}</h1>
+    <p class="mt-1"><span class="badge badge-ghost">{{ resource.category.name }}</span> <span class="opacity-70 text-sm">{{ resource.code }}</span>
+      {% if not resource.is_active %}<span class="badge badge-warning ml-2"><i data-lucide="eye-off" class="size-3"></i> Inactive — not open for new bookings</span>{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% if can_edit %}<a class="btn btn-sm" href="{% url 'resource_edit' resource.pk %}"><i data-lucide="pencil" class="size-4"></i> Edit</a>{% endif %}
+    {% if can_edit_schedule %}<a class="btn btn-sm" href="{% url 'resource_schedule' resource.pk %}"><i data-lucide="calendar-clock" class="size-4"></i> Hours</a>{% endif %}
+    {% if can_edit_rules %}<a class="btn btn-sm" href="{% url 'resource_rules' resource.pk %}"><i data-lucide="sliders-horizontal" class="size-4"></i> Rules</a>{% endif %}
+  </div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-6">
+    <section class="card bg-base-100 border border-base-300 overflow-hidden">
+      {% if resource.image %}<figure class="max-h-80"><img src="{{ resource.image.url }}" alt="{{ resource.name }}" class="w-full object-cover"></figure>{% endif %}
+      <div class="card-body">
+        <h2 class="font-semibold">Overview</h2>
+        <p class="whitespace-pre-line">{{ resource.description|default:"No description provided." }}</p>
+        {% if resource.attributes %}
+        <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm mt-2">
+          {% for k, v in resource.attributes.items %}<div><dt class="opacity-70">{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}
+        </dl>{% endif %}
+      </div>
+    </section>
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Operating hours</h2>
+      <table class="table table-sm max-w-md">
+        <tbody>
+        {% for day, spans in week %}
+          <tr><th scope="row" class="font-medium">{{ day }}</th>
+            <td>{% for o, c in spans %}{{ o|time:"H:i" }}–{{ c|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="opacity-70">Closed</span>{% endfor %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="text-sm opacity-70">Today: {% if today_hours %}{% for o, c in today_hours %}{{ o|time:"H:i" }}–{{ c|time:"H:i" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}closed{% endif %}</p>
+    </section>
+  </div>
+  <div class="space-y-6">
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Details</h2>
+      <dl class="text-sm space-y-2">
+        <div><dt class="opacity-70">Location</dt><dd>{{ resource.location_display|default:"—" }}</dd></div>
+        <div><dt class="opacity-70">Capacity</dt><dd>{{ resource.capacity|default:"—" }}</dd></div>
+        <div><dt class="opacity-70">Booking mode</dt><dd>{{ resource.get_booking_mode_display }}</dd></div>
+      </dl>
+    </div></section>
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Features</h2>
+      <div class="flex flex-wrap gap-2">{% for f in resource.features.all %}<span class="badge badge-outline">{{ f.name }}</span>{% empty %}<span class="text-sm opacity-70">None listed.</span>{% endfor %}</div>
+    </div></section>
+    {% if rule %}
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Booking rules</h2>
+      <ul class="text-sm space-y-1">
+        <li>{{ rule.get_approval_mode_display }}</li>
+        {% if rule.minimum_duration_minutes %}<li>Minimum {{ rule.minimum_duration_minutes }} min</li>{% endif %}
+        {% if rule.maximum_duration_minutes %}<li>Maximum {{ rule.maximum_duration_minutes }} min</li>{% endif %}
+        {% if rule.slot_interval_minutes %}<li>Slots every {{ rule.slot_interval_minutes }} min</li>{% endif %}
+        {% if rule.minimum_notice_minutes %}<li>At least {{ rule.minimum_notice_minutes }} min notice</li>{% endif %}
+        {% if rule.maximum_advance_days %}<li>Up to {{ rule.maximum_advance_days }} days ahead</li>{% endif %}
+        {% if rule.buffer_before_minutes or rule.buffer_after_minutes %}<li>Buffer {{ rule.buffer_before_minutes }} min before / {{ rule.buffer_after_minutes }} min after</li>{% endif %}
+        {% if rule.cancellation_cutoff_minutes %}<li>Cancel at least {{ rule.cancellation_cutoff_minutes }} min before start</li>{% endif %}
+      </ul>
+    </div></section>
+    {% endif %}
+    {% if coordinators %}
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Coordinators</h2>
+      <ul class="text-sm">{% for c in coordinators %}<li>{{ c.name }}</li>{% endfor %}</ul>
+    </div></section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

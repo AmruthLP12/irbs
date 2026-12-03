@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ noun|capfirst }}s{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="font-display text-3xl font-semibold">{{ noun|capfirst }}s</h1>
+  <div class="flex gap-2">
+    <a class="btn btn-ghost" href="{% url 'resource_directory' %}">Back to resources</a>
+    <a class="btn btn-primary" href="{% url prefix|add:'_create' %}"><i data-lucide="plus" class="size-4"></i> New {{ noun }}</a>
+  </div>
+</div>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table">
+  <thead><tr><th>Name</th><th>Icon</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr><td class="font-medium">{{ i.name }}</td>
+      <td>{% if i.icon %}<i data-lucide="{{ i.icon }}" class="size-4"></i> <span class="text-xs opacity-70">{{ i.icon }}</span>{% else %}—{% endif %}</td>
+      <td>{% if i.is_active %}<span class="badge badge-success"><i data-lucide="check" class="size-3"></i> Active</span>{% else %}<span class="badge badge-error"><i data-lucide="ban" class="size-3"></i> Inactive</span>{% endif %}</td>
+      <td><a class="btn btn-sm btn-ghost" href="{% url prefix|add:'_edit' i.pk %}">Edit</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="text-center py-10 opacity-70">Nothing here yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endblock %}

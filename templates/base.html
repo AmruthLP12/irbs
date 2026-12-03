@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="irbs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}IRBS{% endblock %} · Resource Booking</title>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="min-h-screen bg-base-200 text-base-content">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 btn btn-primary btn-sm">Skip to content</a>
+  {% if user.is_authenticated %}
+    {% include "includes/shell.html" %}
+  {% else %}
+    <main id="main" class="min-h-screen grid place-items-center p-4">{% block guest %}{% endblock %}</main>
+  {% endif %}
+  <script src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script>
+    document.body.addEventListener('htmx:configRequest', e => {
+      e.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+    });
+    lucide.createIcons();
+    document.body.addEventListener('htmx:afterSwap', () => lucide.createIcons());
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,13 @@
+{# Included by auth pages: expects `form`, `heading`, `submit` (+ optional `intro`). #}
+<div class="card bg-base-100 shadow-sm border border-base-300 w-full max-w-md text-left">
+  <div class="card-body">
+    <h1 class="font-display text-2xl font-semibold">{{ heading }}</h1>
+    {% if intro %}<p class="text-sm opacity-80 mb-2">{{ intro }}</p>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for e in form.non_field_errors %}<div class="alert alert-error mb-4" role="alert">{{ e }}</div>{% endfor %}
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+      <button type="submit" class="btn btn-primary w-full">{{ submit }}</button>
+    </form>
+  </div>
+</div>

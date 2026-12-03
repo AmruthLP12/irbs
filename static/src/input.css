@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@plugin "daisyui" { themes: false; }
+
+@source "../../templates/**/*.html";
+@source "../../apps/**/*.html";
+
+/* Warm paper + deep teal. Contrast-checked pairs (AA or better). */
+@plugin "daisyui/theme" {
+  name: "irbs";
+  default: true;
+  color-scheme: light;
+  --color-base-100: oklch(99% 0.004 90);
+  --color-base-200: oklch(96.5% 0.009 90);
+  --color-base-300: oklch(91% 0.014 90);
+  --color-base-content: oklch(24% 0.02 220);
+  --color-primary: oklch(40% 0.08 195);
+  --color-primary-content: oklch(98% 0.01 195);
+  --color-secondary: oklch(55% 0.13 55);
+  --color-secondary-content: oklch(99% 0.01 55);
+  --color-accent: oklch(48% 0.14 285);
+  --color-accent-content: oklch(98% 0.01 285);
+  --color-neutral: oklch(27% 0.03 220);
+  --color-neutral-content: oklch(96% 0.01 220);
+  --color-info: oklch(48% 0.12 245);
+  --color-info-content: oklch(98% 0.01 245);
+  --color-success: oklch(44% 0.11 150);
+  --color-success-content: oklch(98% 0.01 150);
+  --color-warning: oklch(52% 0.12 75);
+  --color-warning-content: oklch(99% 0.01 75);
+  --color-error: oklch(46% 0.17 25);
+  --color-error-content: oklch(98% 0.01 25);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.875rem;
+  --border: 1px;
+}
+
+@theme {
+  --font-display: ui-serif, Georgia, "Times New Roman", serif;
+}
+
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.font-display { font-family: var(--font-display); letter-spacing: -0.01em; }

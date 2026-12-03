@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold mb-6">Profile</h1>
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="card bg-base-100 border border-base-300 lg:col-span-2"><div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+      <button class="btn btn-primary" type="submit">Save changes</button>
+    </form>
+  </div></section>
+  <section class="card bg-base-100 border border-base-300"><div class="card-body">
+    <h2 class="font-semibold">Account</h2>
+    <dl class="text-sm space-y-2">
+      <div><dt class="opacity-70">Username</dt><dd>{{ user.username }}</dd></div>
+      <div><dt class="opacity-70">Department</dt><dd>{{ user.department|default:"Not assigned" }}</dd></div>
+      <div><dt class="opacity-70">Employee ID</dt><dd>{{ user.employee_identifier|default:"—" }}</dd></div>
+    </dl>
+    <p class="text-xs opacity-70">Department and role are managed by an administrator.</p>
+  </div></section>
+</div>
+{% endblock %}

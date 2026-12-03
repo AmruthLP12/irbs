@@ -1,0 +1,6 @@
+<div class="mb-4">
+  <label for="{{ field.id_for_label }}" class="label-text font-medium mb-1 block">{{ field.label }}</label>
+  <div class="[&_input:not([type=checkbox])]:input [&_input]:w-full [&_select]:select [&_select]:w-full [&_textarea]:textarea [&_textarea]:w-full">{{ field }}</div>
+  {% if field.help_text %}<p class="text-xs opacity-70 mt-1">{{ field.help_text|safe }}</p>{% endif %}
+  {% for e in field.errors %}<p class="text-sm text-error mt-1" role="alert">{{ e }}</p>{% endfor %}
+</div>

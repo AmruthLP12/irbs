@@ -1,6 +1,99 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="font-display text-3xl font-semibold">Welcome, {{ user.name }}</h1>
-<p class="opacity-80 mt-1">Resource directory, calendar and bookings arrive in the next phases.</p>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="font-display text-3xl font-semibold">Welcome back, {{ user.name }}</h1>
+    <p class="opacity-80 mt-1">{{ greeting }}. Today is {% now "l, j F Y" %}.{% if roles %} Signed in as {{ roles|join:", " }}.{% endif %}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'calendar' %}"><i data-lucide="calendar-plus" class="size-4"></i> Book a resource</a>
+    <a class="btn btn-outline" href="{% url 'resource_directory' %}"><i data-lucide="layout-grid" class="size-4"></i> Browse resources</a>
+  </div>
+</header>
+
+<section aria-label="At a glance" class="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-{% if stats|length > 4 %}5{% else %}{{ stats|length }}{% endif %} mb-6">
+  {% for label, n, icon, url, query in stats %}
+  <a href="{% url url %}{{ query }}" class="card bg-base-100 border border-base-300 hover:border-primary">
+    <div class="card-body p-4 gap-1">
+      <p class="text-sm opacity-70 flex items-center gap-2"><i data-lucide="{{ icon }}" class="size-4" aria-hidden="true"></i>{{ label }}</p>
+      <p class="text-3xl font-semibold">{{ n }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  {% if is_approver %}
+  <section class="card bg-base-100 border border-base-300 lg:col-span-2" aria-labelledby="dec-h"><div class="card-body p-5">
+    <div class="flex items-center justify-between"><h2 id="dec-h" class="font-semibold text-lg">Needs your decision</h2><a class="link text-sm" href="{% url 'approval_inbox' %}">Open inbox</a></div>
+    <ul class="divide-y divide-base-300">
+      {% for b in decisions %}<li class="py-2 flex flex-wrap items-center justify-between gap-2">
+        <div><a class="link font-medium" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a>
+          <p class="text-sm opacity-70">{{ b.resource.name }} · {{ b.start_at|date:"D j M, H:i" }}–{{ b.end_at|time:"H:i" }} · {{ b.owner.name }}</p></div>
+        <a class="btn btn-sm btn-outline" href="{% url 'approval_inbox' %}">Review</a></li>
+      {% empty %}<li class="py-3 opacity-70">Nothing is waiting for you.</li>{% endfor %}
+    </ul>
+  </div></section>
+  {% endif %}
+
+  <section class="card bg-base-100 border border-base-300" aria-labelledby="next-h"><div class="card-body p-5">
+    <div class="flex items-center justify-between"><h2 id="next-h" class="font-semibold text-lg">Your next bookings</h2><a class="link text-sm" href="{% url 'my_bookings' %}">All bookings</a></div>
+    <ul class="divide-y divide-base-300">
+      {% for b in next_up %}<li class="py-2"><a class="link font-medium" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a>
+        <p class="text-sm opacity-70">{{ b.resource.name }} · {{ b.start_at|date:"D j M, H:i" }}–{{ b.end_at|time:"H:i" }}</p></li>
+      {% empty %}<li class="py-3 opacity-70">No upcoming bookings. <a class="link" href="{% url 'calendar' %}">Book something</a>.</li>{% endfor %}
+    </ul>
+    {% if my_pending %}
+    <h3 class="font-medium mt-2">Waiting for approval</h3>
+    <ul class="divide-y divide-base-300">
+      {% for b in my_pending %}<li class="py-2 flex items-center justify-between gap-2"><span><a class="link" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a>
+        <span class="text-sm opacity-70"> · {{ b.resource.name }} · {{ b.start_at|date:"D j M" }}</span></span>
+        {% include "includes/status_badge.html" with status=b.status label=b.get_status_display %}</li>{% endfor %}
+    </ul>{% endif %}
+  </div></section>
+
+  <section class="card bg-base-100 border border-base-300" aria-labelledby="free-h"><div class="card-body p-5">
+    <h2 id="free-h" class="font-semibold text-lg">Free right now</h2>
+    <p class="text-sm opacity-70 -mt-1 grow-0">Open and unbooked for the next 30 minutes.</p>
+    <ul class="divide-y divide-base-300">
+      {% for r in available_now %}<li class="py-2 flex items-center justify-between gap-2">
+        <span><span class="font-medium">{{ r.name }}</span>{% if r.capacity %}<span class="text-sm opacity-70"> · {{ r.capacity }} people</span>{% endif %}</span>
+        <a class="btn btn-sm btn-ghost" href="{% url 'calendar' %}?resource={{ r.pk }}">Book</a></li>
+      {% empty %}<li class="py-3 opacity-70">Nothing is free right now (or everything is closed).</li>{% endfor %}
+    </ul>
+  </div></section>
+
+  {% if today %}
+  <section class="card bg-base-100 border border-base-300 lg:col-span-2" aria-labelledby="today-h"><div class="card-body p-5">
+    <h2 id="today-h" class="font-semibold text-lg">Today on your resources</h2>
+    <div class="overflow-x-auto"><table class="table table-sm">
+      <thead><tr><th>Time</th><th>Resource</th><th>Booking</th><th>Booked by</th></tr></thead>
+      <tbody>{% for b in today %}<tr><td class="whitespace-nowrap">{{ b.start_at|time:"H:i" }}–{{ b.end_at|time:"H:i" }}</td><td>{{ b.resource.name }}</td>
+        <td><a class="link" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a></td><td>{{ b.owner.name }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></section>
+  {% endif %}
+
+  <section class="card bg-base-100 border border-base-300" aria-labelledby="note-h"><div class="card-body p-5">
+    <div class="flex items-center justify-between"><h2 id="note-h" class="font-semibold text-lg">Recent notifications</h2><a class="link text-sm" href="{% url 'notification_list' %}">View all</a></div>
+    <ul class="divide-y divide-base-300">
+      {% for n in notifications %}<li class="py-2"><p class="font-medium">{{ n.title }}{% if not n.is_read %} <span class="badge badge-primary badge-sm">New</span>{% endif %}</p>
+        <p class="text-sm opacity-70">{{ n.message }}</p></li>
+      {% empty %}<li class="py-3 opacity-70">You're all caught up.</li>{% endfor %}
+    </ul>
+  </div></section>
+
+  {% if can_manage_resources or can_report %}
+  <section class="card bg-base-100 border border-base-300" aria-labelledby="admin-h"><div class="card-body p-5">
+    <h2 id="admin-h" class="font-semibold text-lg">Administration shortcuts</h2>
+    <div class="flex flex-wrap gap-2">
+      {% if can_manage_resources %}<a class="btn btn-sm btn-outline" href="{% url 'resource_create' %}"><i data-lucide="plus" class="size-4"></i> Add a resource</a>{% endif %}
+      {% if can_report %}<a class="btn btn-sm btn-outline" href="{% url 'report' %}"><i data-lucide="chart-column" class="size-4"></i> Reports</a>{% endif %}
+      {% if perms.audit.view_auditlog %}<a class="btn btn-sm btn-outline" href="{% url 'audit_list' %}"><i data-lucide="scroll-text" class="size-4"></i> Audit log</a>{% endif %}
+      {% if user.is_staff %}<a class="btn btn-sm btn-outline" href="{% url 'admin:branding_brandsettings_changelist' %}" target="_blank" rel="noopener"><i data-lucide="palette" class="size-4"></i> Branding</a>{% endif %}
+    </div>
+  </div></section>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Dashboard, auth pages and README
+
+- Dashboard is now a real home page: greeting and role, counts (upcoming, awaiting approval, unread, awaiting your decision, bookings today), your next bookings and pending requests, resources free right now, recent notifications, a decision queue for approvers, today's bookings on the resources you run, admin shortcuts.
+- Password-reset pages share the two-column branded layout of the sign-in page (`registration/auth_base.html`).
+- README rewritten: purpose, features, roles, stack, setup, configuration, commands, layout, docs index.
+- Removed a stray empty `x.db` that an earlier smoke test had committed.
+
 ## Unreleased — Branding
 
 - `branding` app: one settings page in the admin site (`/<ADMIN_URL>/branding/branding/`), no list/add/delete, every change audited (`branding.updated`).

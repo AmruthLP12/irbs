@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{# Two-column card for every signed-out page: brand panel on the left, the page's own content on the right. #}
+{% block guest %}
+<div class="w-full max-w-4xl card bg-base-100 border border-base-300 shadow-sm overflow-hidden lg:grid lg:grid-cols-[1fr_1.1fr]">
+  <section class="bg-primary text-primary-content p-8 lg:p-10 flex flex-col justify-center gap-4" aria-label="About {{ brand.brand_name }}">
+    {% if brand.logo %}<img src="{{ brand.logo.url }}" alt="" class="h-14 w-auto max-w-48 object-contain self-start">{% endif %}
+    <div>
+      <p class="font-display text-3xl font-semibold leading-tight">{{ brand.brand_name }}</p>
+      {% if brand.slogan %}<p class="mt-1 opacity-90">{{ brand.slogan }}</p>{% endif %}
+    </div>
+    <p class="opacity-90">{% if brand.login_message %}{{ brand.login_message }}{% else %}Find a room or equipment, check when it is free, and book it in a few clicks.{% endif %}</p>
+    <ul class="space-y-2 text-sm opacity-90">
+      <li class="flex items-center gap-2"><i data-lucide="layout-grid" class="size-4" aria-hidden="true"></i> Browse every bookable resource</li>
+      <li class="flex items-center gap-2"><i data-lucide="calendar-days" class="size-4" aria-hidden="true"></i> See live availability on the calendar</li>
+      <li class="flex items-center gap-2"><i data-lucide="bell" class="size-4" aria-hidden="true"></i> Get told when your request is decided</li>
+    </ul>
+  </section>
+  <section class="p-8 lg:p-10 flex flex-col justify-center">{% block auth_content %}{% endblock %}</section>
+</div>
+{% endblock %}

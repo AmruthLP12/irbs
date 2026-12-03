@@ -764,3 +764,9 @@ The first calendar proof of concept should use dynamic resources and sample time
 - Non-PostgreSQL engines (SQLite dev, MySQL/MariaDB) rely on the locking protocol alone; MySQL is untested.
 - `BookingParticipant`, date-based bookings and `ResourceClosure` are not implemented yet.
 
+
+### Phase 6 notes (as built)
+
+- `BookingApproval` rows are written only at decision time; pending requests have no approval row.
+- Single approval stage (`stage=1`); multi-stage is deferred.
+- `pending_holds_slot` remains deferred: only CONFIRMED bookings hold a slot.

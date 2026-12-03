@@ -21,9 +21,16 @@ ROLES = {
         "resources.manage_resource_schedule",
         "resources.manage_resource_rules",
         "bookings.manage_resource_blocks",
+        "approvals.approve_booking",
     ],
     DEPT_ADMIN: ["organization.view_department", "accounts.view_user"],
-    RESOURCE_ADMIN: ["organization.view_department", "resources.*", "bookings.*"],
+    RESOURCE_ADMIN: [
+        "organization.view_department",
+        "resources.*",
+        "bookings.*",
+        "approvals.*",
+        "audit.view_auditlog",
+    ],
     SUPER_ADMIN: ["*"],
 }
 PRIVILEGED_GROUPS = {SUPER_ADMIN}  # only a superuser may assign these

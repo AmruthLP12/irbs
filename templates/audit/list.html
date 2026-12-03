@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold mb-6">Audit log</h1>
+<form method="get" role="search" class="flex flex-wrap gap-2 mb-4">
+  <input name="actor" value="{{ params.actor }}" placeholder="Actor username" aria-label="Actor" class="input w-44">
+  <input name="action" value="{{ params.action }}" placeholder="Action, e.g. booking." aria-label="Action prefix" class="input w-48">
+  <select name="object_type" aria-label="Object type" class="select w-44"><option value="">All objects</option>
+    {% for t in types %}<option value="{{ t }}" {% if params.object_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <input name="object_id" value="{{ params.object_id }}" placeholder="Object id" aria-label="Object id" class="input w-32">
+  <label class="flex items-center gap-2"><input type="checkbox" name="override" value="1" class="checkbox checkbox-sm" {% if params.override == "1" %}checked{% endif %}> Overrides only</label>
+  <button class="btn">Filter</button>
+</form>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table table-sm">
+  <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Object</th><th>Summary</th></tr></thead>
+  <tbody>
+  {% for e in page %}
+    <tr class="align-top">
+      <td class="whitespace-nowrap text-sm">{{ e.created_at|date:"d M Y H:i:s" }}</td>
+      <td>{{ e.actor.username|default:"system" }}</td>
+      <td><code class="text-xs">{{ e.action }}</code>{% if e.is_override %} <span class="badge badge-warning badge-sm gap-1"><i data-lucide="shield-alert" class="size-3"></i>override</span>{% endif %}</td>
+      <td class="text-sm">{{ e.object_type }} #{{ e.object_id }}</td>
+      <td class="text-sm">{{ e.summary }}{% if e.reason %}<br><span class="opacity-70">Reason: {{ e.reason }}</span>{% endif %}
+        {% if e.before_data or e.after_data %}<details class="mt-1"><summary class="cursor-pointer text-xs opacity-70">Changes</summary>
+          <pre class="text-xs whitespace-pre-wrap">{% if e.before_data %}before: {{ e.before_data }}
+{% endif %}{% if e.after_data %}after:  {{ e.after_data }}{% endif %}</pre></details>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="text-center py-10 opacity-70">No entries.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

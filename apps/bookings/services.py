@@ -13,6 +13,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.audit import services as audit
 from apps.resources import services as resource_services
 from apps.resources.models import Resource
 
@@ -113,6 +114,15 @@ def _save(booking):
         raise
 
 
+def _times(b):
+    return {"start": b.start_at, "end": b.end_at, "status": b.status}
+
+
+def _audit_booking(actor, action, booking, summary, *, before=None, after=None, reason="", override=False):
+    audit.record(actor=actor, action=action, obj=booking, summary=summary, before=before, after=after,
+                 reason=reason, is_override=override)  # fmt: skip
+
+
 FIELDS = (
     "title",
     "purpose",
@@ -155,7 +165,13 @@ def create_booking(*, actor, resource, start, end, data, beneficiary=None, on_be
                                "active bookings for this resource.")  # fmt: skip
 
     _ensure_free(resource, start, end)  # a pending request for a taken slot could never be approved
-    status = S.CONFIRMED if rule.approval_mode == rule.ApprovalMode.AUTO else S.PENDING
+    # Managers (superusers, resource admins, this resource's coordinators) are the approvers, so
+    # their own bookings need no second approval.
+    manager = actor.has_perm("bookings.manage_any_booking") or resource_services.is_coordinator(
+        actor, resource
+    )
+    needs_approval = rule.approval_mode != rule.ApprovalMode.AUTO
+    status = S.PENDING if needs_approval and not manager else S.CONFIRMED
     r_start, r_end = reserved_interval(resource, start, end)
     booking = Booking(
         resource=resource, requester=actor, beneficiary=beneficiary, on_behalf_reason=on_behalf_reason,
@@ -164,7 +180,19 @@ def create_booking(*, actor, resource, start, end, data, beneficiary=None, on_be
         **{f: data.get(f) for f in FIELDS if f in data},
     )  # fmt: skip
     _save(booking)
-    BookingStatusHistory.objects.create(booking=booking, to_status=status, actor=actor, comment="Created")
+    BookingStatusHistory.objects.create(
+        booking=booking,
+        to_status=status,
+        actor=actor,
+        comment="Created; approval skipped (booked by a manager)"
+        if needs_approval and manager
+        else "Created",
+    )
+    _audit_booking(actor, "booking.created", booking, f"Booking '{booking.title}' for {resource.code} "
+                   f"({booking.get_status_display().lower()})", after=_times(booking))  # fmt: skip
+    if beneficiary:
+        _audit_booking(actor, "booking.on_behalf", booking, f"Booked on behalf of {beneficiary.username}",
+                       reason=on_behalf_reason)  # fmt: skip
     return booking
 
 
@@ -187,6 +215,7 @@ def update_booking(*, actor, booking, start, end, data):
     if errors:
         raise BookingError(errors)
     changed_time = (start, end) != (booking.start_at, booking.end_at)
+    before = _times(booking)
     if changed_time:
         _ensure_free(resource, start, end, exclude_booking=booking)
         booking.start_at, booking.end_at = start, end
@@ -206,6 +235,10 @@ def update_booking(*, actor, booking, start, end, data):
                 f"–{timezone.localtime(end):%H:%M}"
             ),
         )  # fmt: skip
+    owner = actor.pk in (booking.requester_id, booking.beneficiary_id)
+    _audit_booking(actor, "booking.rescheduled" if changed_time else "booking.updated", booking,
+                   f"Booking '{booking.title}' {'rescheduled' if changed_time else 'edited'}",
+                   before=before, after=_times(booking), override=manager and not owner)  # fmt: skip
     return booking
 
 
@@ -227,9 +260,49 @@ def cancel_booking(*, actor, booking, reason=""):
     if not manager and cutoff and booking.status == S.CONFIRMED:
         if timezone.now() > booking.start_at - timedelta(minutes=cutoff):
             raise BookingError(f"Bookings can only be cancelled at least {cutoff} minutes before they start.")
+    old_status = booking.status
     _transition(booking, S.CANCELLED, actor, reason)
     booking.cancellation_reason = reason
     booking.save()  # leaves the exclusion constraint's predicate: the interval is released
+    _audit_booking(actor, "booking.cancelled", booking, f"Booking '{booking.title}' cancelled",
+                   before={"status": old_status}, after={"status": booking.status}, reason=reason,
+                   override=manager and not owner)  # fmt: skip
+    return booking
+
+
+def _lock_pending(booking):
+    resource = _lock(booking.resource)
+    booking = Booking.objects.select_for_update().get(pk=booking.pk)
+    booking.resource = resource
+    if booking.status != S.PENDING:
+        raise BookingError("This request is no longer pending; it may already have been decided.")
+    return resource, booking
+
+
+@transaction.atomic
+def confirm_booking(*, actor, booking, comment=""):
+    """PENDING → CONFIRMED. Re-validates rules and availability under the resource lock, so an
+    approval can never double-book. Authority is checked by the caller (approvals app)."""
+    resource, booking = _lock_pending(booking)
+    errors = resource_services.validate_interval(resource, booking.start_at, booking.end_at, lead_time=False)
+    if errors:
+        raise BookingError(errors)
+    _ensure_free(resource, booking.start_at, booking.end_at, exclude_booking=booking)
+    booking.reserved_start_at, booking.reserved_end_at = reserved_interval(
+        resource, booking.start_at, booking.end_at
+    )
+    _transition(booking, S.CONFIRMED, actor, comment)
+    _save(booking)
+    return booking
+
+
+@transaction.atomic
+def reject_booking(*, actor, booking, reason):
+    resource, booking = _lock_pending(booking)
+    if not reason.strip():
+        raise BookingError("A reason is required to reject a request.")
+    _transition(booking, S.REJECTED, actor, reason.strip())
+    booking.save()
     return booking
 
 
@@ -242,6 +315,7 @@ def complete_past_bookings(now=None):
             if b.status == S.CONFIRMED:
                 _transition(b, S.COMPLETED, None, "Ended")
                 b.save()
+                _audit_booking(None, "booking.completed", b, f"Booking '{b.title}' completed")
                 done += 1
     return done
 
@@ -281,6 +355,8 @@ def create_resource_block(
         _transition(b, S.CANCELLED, actor, f"Cancelled for resource block: {reason.strip()}")
         b.cancellation_reason = f"Resource unavailable: {reason.strip()}"
         b.save()
+        _audit_booking(actor, "booking.cancelled", b, f"Booking '{b.title}' cancelled by a resource block",
+                       reason=reason.strip(), override=True)  # fmt: skip
     block = ResourceBlock(
         resource=resource, block_type=block_type, start_at=start, end_at=end,
         reason=reason.strip(), created_by=actor,
@@ -292,6 +368,11 @@ def create_resource_block(
         if getattr(e.__cause__, "sqlstate", None) == EXCLUSION_VIOLATION:
             raise BookingConflict("This overlaps an existing block on the same resource.") from e
         raise
+    audit.record(
+        actor=actor, action="block.created", obj=block, reason=block.reason,
+        summary=f"{block.get_block_type_display()} block on {resource.code}",
+        after={"start": block.start_at, "end": block.end_at, "cancelled_bookings": len(clash)},
+    )  # fmt: skip
     return block
 
 
@@ -303,4 +384,8 @@ def deactivate_resource_block(*, actor, block):
     block = ResourceBlock.objects.select_for_update().get(pk=block.pk)
     block.is_active = False
     block.save()
+    audit.record(
+        actor=actor, action="block.removed", obj=block, summary=f"Block removed on {resource.code}",
+        before={"start": block.start_at, "end": block.end_at},
+    )  # fmt: skip
     return block

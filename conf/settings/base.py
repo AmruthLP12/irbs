@@ -25,6 +25,8 @@ INSTALLED_APPS = [
     "apps.organization",
     "apps.resources",
     "apps.bookings",
+    "apps.approvals",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [

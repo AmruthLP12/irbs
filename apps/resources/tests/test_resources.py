@@ -358,3 +358,47 @@ def test_roles_grant_resource_perms(db):
     co = Group.objects.get(name=roles.COORDINATOR)
     assert co.permissions.filter(codename="manage_resource_schedule").exists()
     assert not co.permissions.filter(codename="manage_resource").exists()
+
+
+# --- audit of configuration changes ---------------------------------------------------------
+def test_resource_changes_are_audited(client, admin, cat):
+    from apps.audit.models import AuditLog
+
+    coord = user("coord", roles.COORDINATOR)
+    client.force_login(admin)
+    client.post(reverse("resource_create"), resource_payload(cat))
+    res = Resource.objects.get()
+    assert AuditLog.objects.filter(action="resource.created", object_id=str(res.pk), actor=admin).exists()
+    # edit: name + coordinator + deactivation
+    p = resource_payload(cat, name="Renamed", coordinator_users=[coord.pk])
+    p.pop("is_active")
+    client.post(reverse("resource_edit", args=[res.pk]), p)
+    e = AuditLog.objects.get(action="resource.deactivated")
+    assert e.before_data["name"] == "Hall A" and e.after_data["name"] == "Renamed"
+    assert e.before_data["is_active"] is True and e.after_data["is_active"] is False
+    assert AuditLog.objects.get(action="resource.coordinators_changed").after_data == {"user_ids": [coord.pk]}
+
+
+def test_unchanged_save_writes_no_audit_noise(client, admin, cat):
+    from apps.audit.models import AuditLog
+
+    res = make_resource(cat, "R9", name="Same")
+    client.force_login(admin)
+    client.post(reverse("resource_edit", args=[res.pk]), resource_payload(cat, code="R9", name="Same",
+                building="", attributes="", capacity="", display_order=0))  # fmt: skip
+    assert not AuditLog.objects.filter(action__startswith="resource.updated").exists()
+
+
+def test_rules_and_schedule_changes_are_audited(client, admin, cat):
+    from apps.audit.models import AuditLog
+
+    res = make_resource(cat)
+    client.force_login(admin)
+    client.post(reverse("resource_rules", args=[res.pk]), {"approval_mode": "AUTO", "minimum_notice_minutes": 30,
+                "buffer_before_minutes": 0, "buffer_after_minutes": 10, "calendar_visibility": "FULL"})  # fmt: skip
+    e = AuditLog.objects.get(action="resource.rules_changed")
+    assert e.before_data["approval_mode"] == "REQUIRED" and e.after_data["approval_mode"] == "AUTO"
+    assert e.after_data["buffer_after_minutes"] == 10 and e.actor == admin
+    client.post(reverse("resource_schedule", args=[res.pk]), sched_post(res, [(0, "08:00", "12:00")]))
+    e = AuditLog.objects.get(action="resource.schedule_changed")
+    assert e.before_data["hours"] == [] and e.after_data["hours"] == ["Monday 08:00-12:00"]

@@ -102,6 +102,7 @@ def booking_detail(request, reference):
     ctx = {
         "booking": booking,
         "history": booking.history.select_related("actor"),
+        "approvals": booking.approvals.select_related("approver"),
         "can_edit": booking.status in (S.PENDING, S.CONFIRMED)
         and (services.can_manage_booking(request.user, booking)
              or (request.user.pk in (booking.requester_id, booking.beneficiary_id)

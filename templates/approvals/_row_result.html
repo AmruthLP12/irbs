@@ -1,0 +1,8 @@
+<tr id="row-{{ booking.reference }}">
+  <td colspan="5">
+    {% if ok %}<div class="alert alert-success" role="status"><i data-lucide="check-circle-2" class="size-5"></i>
+      <span>“{{ booking.title }}” — {{ booking.get_status_display|lower }}.</span></div>
+    {% else %}<div class="alert alert-error" role="alert"><i data-lucide="triangle-alert" class="size-5"></i>
+      <span>“{{ booking.title }}”: {{ errors|join:" " }} <a class="link" href="{% url 'approval_inbox' %}">Refresh the list</a>.</span></div>{% endif %}
+  </td>
+</tr>

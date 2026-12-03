@@ -1,0 +1,27 @@
+<tr id="row-{{ b.reference }}" class="align-top">
+  <td><a class="link font-medium" href="{% url 'booking_detail' b.reference %}">{{ b.title }}</a>
+    {% if b.purpose %}<p class="text-xs opacity-70 max-w-xs">{{ b.purpose|truncatechars:120 }}</p>{% endif %}</td>
+  <td>{{ b.resource.name }}</td>
+  <td class="text-sm whitespace-nowrap">{{ b.start_at|date:"D j M Y" }}<br>{{ b.start_at|time:"H:i" }}–{{ b.end_at|time:"H:i" }}</td>
+  <td>{{ b.owner.name }}{% if b.beneficiary %}<br><span class="text-xs opacity-70">entered by {{ b.requester.name }}</span>{% endif %}</td>
+  <td class="min-w-64">
+    {% if b.problems %}<div class="alert alert-warning text-sm mb-2" role="alert"><i data-lucide="triangle-alert" class="size-4"></i>
+      <ul>{% for p in b.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+    <div class="flex flex-wrap items-start gap-2">
+      <form hx-post="{% url 'approval_approve' b.reference %}" hx-target="#row-{{ b.reference }}" hx-swap="outerHTML"
+            method="post" action="{% url 'approval_approve' b.reference %}">{% csrf_token %}
+        <button class="btn btn-sm btn-success" type="submit" {% if b.problems %}disabled{% endif %}><i data-lucide="check" class="size-4"></i> Approve</button>
+      </form>
+      <details class="dropdown">
+        <summary class="btn btn-sm btn-outline btn-error"><i data-lucide="x" class="size-4"></i> Reject</summary>
+        <form class="dropdown-content z-10 bg-base-100 border border-base-300 rounded-box p-3 w-72 space-y-2 shadow"
+              hx-post="{% url 'approval_reject' b.reference %}" hx-target="#row-{{ b.reference }}" hx-swap="outerHTML"
+              method="post" action="{% url 'approval_reject' b.reference %}">{% csrf_token %}
+          <label class="label-text block" for="reason-{{ b.reference }}">Reason (shown to the requester)</label>
+          <textarea id="reason-{{ b.reference }}" name="reason" rows="2" required class="textarea w-full"></textarea>
+          <button class="btn btn-sm btn-error" type="submit">Reject request</button>
+        </form>
+      </details>
+    </div>
+  </td>
+</tr>

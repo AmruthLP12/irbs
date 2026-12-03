@@ -88,7 +88,7 @@ def schedule_edit(request, pk):
         raise PermissionDenied
     formset = ScheduleFormSet(request.POST or None, instance=resource)
     if request.method == "POST" and formset.is_valid():
-        formset.save()
+        services.save_schedule(actor=request.user, resource=resource, formset=formset)
         messages.success(request, "Operating hours saved.")
         return redirect("resource_detail", pk=resource.pk)
     return render(request, "resources/schedule_form.html", {"formset": formset, "resource": resource})
@@ -102,7 +102,7 @@ def rules_edit(request, pk):
     rule, _ = ResourceBookingRule.objects.get_or_create(resource=resource)
     form = RuleForm(request.POST or None, instance=rule)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        services.save_rules(actor=request.user, resource=resource, form=form)
         messages.success(request, "Booking rules saved.")
         return redirect("resource_detail", pk=resource.pk)
     return render(request, "resources/rules_form.html", {"form": form, "resource": resource})

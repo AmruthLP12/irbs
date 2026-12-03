@@ -24,6 +24,13 @@
         {% if booking.cancellation_reason %}<div class="sm:col-span-2"><dt class="opacity-70">Cancellation reason</dt><dd>{{ booking.cancellation_reason }}</dd></div>{% endif %}
       </dl>
     </div></section>
+    {% if approvals %}
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Decisions</h2>
+      <ul class="text-sm space-y-2">{% for a in approvals %}<li>{% include "includes/status_badge.html" with status=a.decision label=a.get_decision_display %}
+        {{ a.approver.name }} · {{ a.decided_at|date:"j M Y H:i" }}{% if a.comment %}<br><span class="opacity-80">{{ a.comment }}</span>{% endif %}</li>{% endfor %}</ul>
+    </div></section>
+    {% endif %}
     {% if can_cancel %}
     <section class="card bg-base-100 border border-base-300"><div class="card-body">
       <h2 class="font-semibold">Cancel this booking</h2>

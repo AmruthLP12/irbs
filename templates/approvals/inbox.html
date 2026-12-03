@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <div><h1 class="font-display text-3xl font-semibold">Pending approvals</h1>
+    <p class="opacity-80">Requests for resources you are responsible for.</p></div>
+  <a class="btn btn-ghost" href="{% url 'approval_history' %}"><i data-lucide="history" class="size-4"></i> Decision history</a>
+</div>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table">
+  <thead><tr><th>Request</th><th>Resource</th><th>When</th><th>Requested by</th><th>Decision</th></tr></thead>
+  <tbody>
+  {% for b in page %}{% include "approvals/_row.html" %}
+  {% empty %}<tr><td colspan="5" class="text-center py-10 opacity-70">No requests are waiting for you.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

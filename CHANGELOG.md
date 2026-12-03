@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Phase 6 (approvals and audit)
+
+- `approvals` app: inbox of pending requests, approve / reject (reason required), decision history. HTMX row actions with plain-POST fallback.
+- Authority: `approve_booking` permission AND (`manage_any_booking` OR assigned coordinator); nobody decides their own request.
+- Managers (superusers, `manage_any_booking`, the resource's coordinators) skip approval for their own bookings; history records it.
+- Approve re-validates rules (notice window skipped) and re-checks availability under the resource lock, so two approvers or an approval racing a block cannot double-book.
+- `audit` app: append-only `AuditLog` written in the same transaction, secrets scrubbed, read-only admin and `/audit/` list (`audit.view_auditlog`).
+- Audited: bookings (create/reschedule/cancel/complete/override), blocks, resource, schedule, rules and coordinator changes, approvals.
+- Tests: 166 pass on SQLite (20 PostgreSQL-only skipped), 186 on PostgreSQL.
+
 ## Unreleased — Phase 5 (booking engine)
 - `bookings` models: `Booking` (reference UUID, requester/beneficiary kept distinct, persisted
   `reserved_start_at/reserved_end_at` including buffers), `BookingStatusHistory`, `ResourceBlock`.

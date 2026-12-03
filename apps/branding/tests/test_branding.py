@@ -9,7 +9,8 @@ from PIL import Image
 from apps.audit.models import AuditLog
 from apps.branding.colors import contrast, readable_on
 from apps.branding.forms import BrandSettingsForm
-from apps.branding.models import BrandSettings
+from apps.branding.models import FONT_STACKS, BrandSettings
+from apps.branding.presets import COLOR_FIELDS, PRESETS
 from apps.branding.views import render_css
 
 
@@ -20,9 +21,8 @@ def png(name="logo.png", fmt="PNG"):
 
 
 def data(**over):
-    base = {"brand_name": "Raman Institute", "slogan": "Book it", "theme_mode": "LIGHT",
-            "primary_color": "#005455", "secondary_color": "#aa5910", "accent_color": "#584ea8",
-            "heading_font": "SERIF", "body_font": "SYSTEM"}  # fmt: skip
+    base = {"brand_name": "Raman Institute", "slogan": "Book it", "theme": "IRBS_LIGHT", "theme_mode": "LIGHT",
+            **PRESETS["IRBS_LIGHT"]["colors"], "heading_font": "SERIF", "body_font": "SYSTEM"}  # fmt: skip
     return {**base, **over}
 
 
@@ -39,12 +39,20 @@ def test_defaults_and_singleton(db):
     assert BrandSettings.objects.count() == 1
 
 
-def test_untouched_colours_emit_no_overrides_but_changes_do(db):
+def test_css_emits_every_colour_and_font(db):
+    css = render_css(BrandSettings.load())
+    for token in ("base-100", "base-200", "base-300", "base-content", "neutral", "primary", "secondary",
+                  "accent", "info", "success", "warning", "error"):  # fmt: skip
+        assert f"--color-{token}:" in css, token
+    assert "--font-display:" in css and "color-scheme:light" in css
     b = BrandSettings.load()
-    assert "--color-primary" not in render_css(b)
-    b.primary_color = "#112233"
+    b.primary_color, b.theme_mode = "#112233", "DARK"
     css = render_css(b)
-    assert "--color-primary:#112233" in css and "--color-primary-content:#ffffff" in css
+    assert (
+        "--color-primary:#112233" in css
+        and "--color-primary-content:#ffffff" in css
+        and "color-scheme:dark" in css
+    )
 
 
 def test_button_text_colour_is_always_readable():
@@ -52,11 +60,39 @@ def test_button_text_colour_is_always_readable():
         assert contrast(c, readable_on(c)) >= 4.5, c
 
 
-def test_form_rejects_unreadable_primary_and_bad_hex(db):
-    assert not BrandSettingsForm(data(primary_color="#ffff00")).is_valid()  # too light on a light page
-    assert BrandSettingsForm(data(theme_mode="DARK", primary_color="#ffff00")).is_valid()
-    assert not BrandSettingsForm(data(theme_mode="DARK", primary_color="#101010")).is_valid()
-    assert not BrandSettingsForm(data(primary_color="red")).is_valid()
+def test_every_preset_is_complete_and_valid():
+    for key, p in PRESETS.items():
+        assert set(p["colors"]) == set(COLOR_FIELDS), key
+        assert all(len(v) == 7 and v.startswith("#") for v in p["colors"].values()), key
+        assert (
+            p["mode"] in ("LIGHT", "DARK")
+            and p["heading_font"] in FONT_STACKS
+            and p["body_font"] in FONT_STACKS
+        )
+        assert BrandSettingsForm(data(theme=key, theme_mode=p["mode"], **p["colors"],
+                                      heading_font=p["heading_font"], body_font=p["body_font"])).is_valid(), key  # fmt: skip
+        assert contrast(p["colors"]["text_color"], p["colors"]["base_100"]) >= 7, key  # presets read well
+
+
+def test_any_colour_combination_saves_and_only_bad_hex_is_refused(db):
+    assert BrandSettingsForm(data(theme_mode="DARK", primary_color="#101010")).is_valid()  # no contrast gate
+    assert BrandSettingsForm(data(primary_color="#ffff00")).is_valid()
+    for field in COLOR_FIELDS:
+        assert not BrandSettingsForm(data(**{field: "red"})).is_valid(), field
+
+
+def test_theme_picker_ships_presets_to_the_admin_script(db):
+    attr = BrandSettingsForm(instance=BrandSettings.load()).fields["theme"].widget.attrs["data-presets"]
+    assert '"MIDNIGHT"' in attr and '"primary_color"' in attr and '"heading_font"' in attr
+
+
+def test_saving_a_hard_to_read_pair_warns_but_succeeds(client, root, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    BrandSettings.load()
+    r = client.post(reverse("admin:branding_brandsettings_change", args=[1]),
+                    data(text_color="#f0f0f0", base_100="#ffffff"), follow=True)  # fmt: skip
+    assert BrandSettings.load().text_color == "#f0f0f0"
+    assert "hard to read" in r.content.decode()
 
 
 def test_logo_validation(db):
@@ -88,7 +124,7 @@ def test_admin_edit_applies_everywhere_and_is_audited(client, root, settings, tm
     settings.MEDIA_ROOT = tmp_path
     url = reverse("admin:branding_brandsettings_change", args=[1])
     BrandSettings.load()
-    r = client.post(url, data(brand_name="Raman Research", slogan="Rooms and halls", primary_color="#123456",
+    r = client.post(url, data(brand_name="Raman Research", slogan="Rooms and halls", primary_color="#123456", theme="CUSTOM",
                               copyright_holder="RRI", footer_text="Open 9-5", logo=png()))  # fmt: skip
     assert r.status_code == 302, getattr(r, "context", None) and r.context["adminform"].form.errors
     page = client.get(reverse("dashboard")).content.decode()

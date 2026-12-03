@@ -21,7 +21,7 @@ monolith: **no Docker, Redis, Celery or JavaScript framework**.
 | **Notifications** | In-app (bell, list, mark read) for requests, decisions, cancellations, changes, blocked resources and upcoming bookings; optional email that never blocks a booking. |
 | **Reports** | Utilization per resource (booked ÷ opening minus blocked hours), counts by status, category, department and user, most/least used, CSV export. |
 | **Audit** | Append-only log of who did what: bookings, overrides, approvals, resource and rule changes, logins, lockouts, exports, branding changes. Secrets are never stored. |
-| **Branding** | Brand name, slogan, logo, favicon, light/dark theme, colours, fonts, footer text — all edited in the admin site only. |
+| **Branding** | Brand name, slogan, logo, favicon, ready-made themes (colours, mode and fonts in one pick) with every colour adjustable, fonts, footer text — all edited in the admin site only. |
 | **Dashboard** | Role-aware home page: your next bookings, requests waiting, what needs your decision, today on your resources, what is free right now. |
 | **Security** | Login throttling, Content-Security-Policy, CSRF, object-level permissions, secure cookies, upload validation. See `docs/security-review.md`. |
 

@@ -4,8 +4,10 @@ from pathlib import Path
 from django.core.validators import RegexValidator
 from django.db import models
 
+from .presets import DEFAULT as D
+from .presets import THEME_CHOICES
+
 HEX = RegexValidator(r"^#[0-9a-fA-F]{6}$", "Use a colour like #005455.")
-DEFAULTS = {"primary_color": "#005455", "secondary_color": "#aa5910", "accent_color": "#584ea8"}
 
 # Safe font stacks: nothing is fetched from the internet (the Content-Security-Policy forbids it).
 FONT_STACKS = {
@@ -49,10 +51,36 @@ class BrandSettings(models.Model):
         max_length=200, blank=True, help_text="Short welcome line shown above the sign-in form."
     )
 
-    theme_mode = models.CharField(max_length=5, choices=Mode, default=Mode.LIGHT)
-    primary_color = models.CharField(max_length=7, default=DEFAULTS["primary_color"], validators=[HEX])
-    secondary_color = models.CharField(max_length=7, default=DEFAULTS["secondary_color"], validators=[HEX])
-    accent_color = models.CharField(max_length=7, default=DEFAULTS["accent_color"], validators=[HEX])
+    theme = models.CharField(
+        max_length=12,
+        choices=THEME_CHOICES,
+        default="IRBS_LIGHT",
+        help_text="Choosing a theme fills in every colour and font below. You can then change any of them.",
+    )
+    theme_mode = models.CharField(
+        max_length=5,
+        choices=Mode,
+        default=Mode.LIGHT,
+        help_text="Light or dark page style (set by the theme).",
+    )
+    base_100 = models.CharField("Card background", max_length=7, default=D["base_100"], validators=[HEX])
+    base_200 = models.CharField("Page background", max_length=7, default=D["base_200"], validators=[HEX])
+    base_300 = models.CharField("Borders and dividers", max_length=7, default=D["base_300"], validators=[HEX])
+    text_color = models.CharField("Text", max_length=7, default=D["text_color"], validators=[HEX])
+    neutral_color = models.CharField(
+        "Sidebar and dark areas", max_length=7, default=D["neutral_color"], validators=[HEX]
+    )
+    primary_color = models.CharField(
+        "Primary (buttons, links)", max_length=7, default=D["primary_color"], validators=[HEX]
+    )
+    secondary_color = models.CharField(
+        "Secondary", max_length=7, default=D["secondary_color"], validators=[HEX]
+    )
+    accent_color = models.CharField("Accent", max_length=7, default=D["accent_color"], validators=[HEX])
+    info_color = models.CharField("Information", max_length=7, default=D["info_color"], validators=[HEX])
+    success_color = models.CharField("Success", max_length=7, default=D["success_color"], validators=[HEX])
+    warning_color = models.CharField("Warning", max_length=7, default=D["warning_color"], validators=[HEX])
+    error_color = models.CharField("Error", max_length=7, default=D["error_color"], validators=[HEX])
     heading_font = models.CharField(max_length=10, choices=FONT_CHOICES, default="SERIF")
     body_font = models.CharField(max_length=10, choices=FONT_CHOICES, default="SYSTEM")
     custom_font = models.FileField(

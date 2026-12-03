@@ -10,8 +10,8 @@
 ## Unreleased — Branding
 
 - `branding` app: one settings page in the admin site (`/<ADMIN_URL>/branding/branding/`), no list/add/delete, every change audited (`branding.updated`).
-  Brand name, slogan, logo, favicon, login welcome line, light/dark theme, primary/secondary/accent colours, heading and body fonts (system stacks or an uploaded `.woff2`), copyright holder, footer line, support e-mail.
-- Colours are applied through generated `brand.css`; button text colour is chosen automatically and the primary colour must have 4.5:1 contrast on the page background.
+  Brand name, slogan, logo, favicon, login welcome line, a complete theme (10 presets: light, dark, ocean, forest, sunset, royal, slate, high contrast, midnight, charcoal) that fills every colour, mode and font at once, then each of the 12 colours individually, heading and body fonts (system stacks or an uploaded `.woff2`), copyright holder, footer line, support e-mail.
+- Colours are applied through generated `brand.css`; text on buttons and coloured areas is chosen automatically. Nothing blocks a colour choice; hard-to-read combinations only show a warning after saving.
 - New dark theme (`irbs-dark`). Logos/favicons are validated images (SVG refused); fonts are checked for the WOFF2 signature.
 - Sign-in and password-reset pages now have a navbar (brand mark and Sign in) and every page has a footer: (c) current year and the brand/holder name, optional line and support e-mail.
 - Page titles, the sidebar, notification e-mail subjects and the password-reset e-mail use the brand name.

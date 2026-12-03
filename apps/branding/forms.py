@@ -1,25 +1,47 @@
+import json
+
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
-from .colors import contrast
 from .models import HEX, BrandSettings
+from .presets import COLOR_FIELDS, PRESETS
 
 IMAGE_TYPES = {"JPEG", "PNG", "WEBP"}
 MAX_FONT_BYTES = 1_500_000
-PAGE_BG = {"LIGHT": "#fcfcfa", "DARK": "#131c1f"}  # base-100 of the two themes
-colour = lambda: forms.TextInput(attrs={"type": "color", "class": "vColorField"})  # noqa: E731
 
 
 class BrandSettingsForm(forms.ModelForm):
     class Meta:
         model = BrandSettings
         fields = (
-            "brand_name", "slogan", "logo", "favicon", "login_message", "theme_mode", "primary_color",
-            "secondary_color", "accent_color", "heading_font", "body_font", "custom_font",
+            "brand_name", "slogan", "logo", "favicon", "login_message",
+            "theme", "theme_mode", *COLOR_FIELDS,
+            "heading_font", "body_font", "custom_font",
             "copyright_holder", "footer_text", "support_email",
         )  # fmt: skip
-        widgets = {"primary_color": colour(), "secondary_color": colour(), "accent_color": colour()}
+        widgets = {f: forms.TextInput(attrs={"type": "color"}) for f in COLOR_FIELDS}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Read by static/js/brand-admin.js: picking a theme fills every colour, the mode and the fonts.
+        presets = {k: {**v["colors"], "theme_mode": v["mode"], "heading_font": v["heading_font"],
+                       "body_font": v["body_font"]} for k, v in PRESETS.items()}  # fmt: skip
+        self.fields["theme"].widget.attrs["data-presets"] = json.dumps(presets)
+
+    def clean(self):
+        c = super().clean()
+        for f in COLOR_FIELDS:  # model validators run after clean(); check here for a friendly message
+            if c.get(f):
+                try:
+                    HEX(c[f])
+                except ValidationError as e:
+                    self.add_error(f, e)
+        uses_custom = "CUSTOM" in (c.get("heading_font"), c.get("body_font"))
+        has_file = bool(c.get("custom_font")) and not self.data.get("custom_font-clear")
+        if uses_custom and not has_file:
+            self.add_error("custom_font", "Upload a font file to use 'My uploaded font'.")
+        return c
 
     def _image(self, name, label):
         img = self.cleaned_data.get(name)
@@ -30,20 +52,6 @@ class BrandSettingsForm(forms.ModelForm):
         if img.image.format not in IMAGE_TYPES:
             raise ValidationError(f"Use a JPEG, PNG or WebP {label} (SVG is not accepted).")
         return img
-
-    def _hex(self, name):
-        value = self.cleaned_data[name].strip()
-        HEX(value)  # raises a friendly ValidationError
-        return value
-
-    def clean_primary_color(self):
-        return self._hex("primary_color")
-
-    def clean_secondary_color(self):
-        return self._hex("secondary_color")
-
-    def clean_accent_color(self):
-        return self._hex("accent_color")
 
     def clean_logo(self):
         return self._image("logo", "logo")
@@ -64,20 +72,3 @@ class BrandSettingsForm(forms.ModelForm):
         if head != b"wOF2":
             raise ValidationError("This does not look like a WOFF2 font file.")
         return f
-
-    def clean(self):
-        c = super().clean()
-        uses_custom = "CUSTOM" in (c.get("heading_font"), c.get("body_font"))
-        has_file = bool(c.get("custom_font")) and not self.data.get("custom_font-clear")
-        if uses_custom and not has_file:
-            self.add_error("custom_font", "Upload a font file to use 'My uploaded font'.")
-        mode = c.get("theme_mode")
-        primary = c.get("primary_color")
-        if mode and primary and contrast(primary, PAGE_BG[mode]) < 4.5:
-            self.add_error(
-                "primary_color",
-                f"Too {'light' if mode == 'LIGHT' else 'dark'} to read as links and text on the "
-                f"{mode.lower()} background (needs a 4.5:1 contrast). "
-                f"Pick a {'darker' if mode == 'LIGHT' else 'lighter'} colour.",
-            )
-        return c

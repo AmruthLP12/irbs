@@ -2,21 +2,25 @@ from django.http import HttpResponse
 from django.views.decorators.http import require_GET
 
 from .colors import readable_on
-from .models import DEFAULTS, FONT_STACKS, BrandSettings
+from .models import FONT_STACKS, BrandSettings
+
+# model field -> daisyUI token. Colours that sit behind text also get a computed "-content" colour.
+SURFACES = (("base_100", "base-100"), ("base_200", "base-200"), ("base_300", "base-300"))
+FILLS = (
+    ("neutral_color", "neutral"), ("primary_color", "primary"), ("secondary_color", "secondary"),
+    ("accent_color", "accent"), ("info_color", "info"), ("success_color", "success"),
+    ("warning_color", "warning"), ("error_color", "error"),
+)  # fmt: skip
 
 
 def render_css(brand):
-    """CSS custom properties that override the compiled theme. Only values that differ from the
-    built-in defaults are written, so an untouched brand keeps the theme's own light/dark palette."""
-    rules = []
-    for field, token in (
-        ("primary_color", "primary"),
-        ("secondary_color", "secondary"),
-        ("accent_color", "accent"),
-    ):
-        value = getattr(brand, field).lower()
-        if value != DEFAULTS[field]:
-            rules.append(f"--color-{token}:{value};--color-{token}-content:{readable_on(value)};")
+    """Every theme colour and font as CSS custom properties, overriding the compiled fallback theme."""
+    rules = [f"color-scheme:{'dark' if brand.theme_mode == 'DARK' else 'light'};"]
+    rules += [f"--color-{token}:{getattr(brand, f)};" for f, token in SURFACES]
+    rules.append(f"--color-base-content:{brand.text_color};")
+    for field, token in FILLS:
+        value = getattr(brand, field)
+        rules.append(f"--color-{token}:{value};--color-{token}-content:{readable_on(value)};")
     rules.append(
         f"--font-sans:{FONT_STACKS[brand.body_font]};--font-display:{FONT_STACKS[brand.heading_font]};"
     )

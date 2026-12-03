@@ -1,0 +1,6 @@
+<footer class="border-t border-base-300 bg-base-100 text-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+    <p>&copy; {% now "Y" %} {{ brand.holder }}</p>
+    <p class="opacity-80">{% if brand.footer_text %}{{ brand.footer_text }}{% endif %}{% if brand.footer_text and brand.support_email %} · {% endif %}{% if brand.support_email %}<a class="link" href="mailto:{{ brand.support_email }}">{{ brand.support_email }}</a>{% endif %}</p>
+  </div>
+</footer>

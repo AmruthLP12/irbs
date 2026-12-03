@@ -8,6 +8,7 @@ from django.urls import URLPattern, URLResolver, get_resolver
 
 PUBLIC = {
     "login", "password_reset", "password_reset_done", "password_reset_confirm", "password_reset_complete",
+    "brand_css",
 }  # fmt: skip
 SAMPLE = {"int": "1", "uuid": str(uuid.uuid4()), "str": "x", "slug": "x"}
 

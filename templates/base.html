@@ -1,10 +1,12 @@
 {% load static %}<!doctype html>
-<html lang="en" data-theme="irbs">
+<html lang="en" data-theme="{% if brand.theme_mode == 'DARK' %}irbs-dark{% else %}irbs{% endif %}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}IRBS{% endblock %} · Resource Booking</title>
+  <title>{% block title %}Home{% endblock %} · {{ brand.brand_name }}</title>
+  {% if brand.favicon %}<link rel="icon" href="{{ brand.favicon.url }}">{% endif %}
   <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <link rel="stylesheet" href="{% url 'brand_css' %}?v={{ brand.updated_at|date:'U' }}">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="min-h-screen bg-base-200 text-base-content" data-csrf="{{ csrf_token }}">
@@ -15,19 +17,19 @@
       <div class="drawer-content flex flex-col min-w-0">
         <header class="navbar bg-base-100 border-b border-base-300 lg:hidden">
           <label for="nav-drawer" class="btn btn-ghost btn-square" aria-label="Open navigation"><i data-lucide="menu"></i></label>
-          <span class="font-display text-lg font-semibold">IRBS</span>
+          {% include "includes/brand_mark.html" %}
         </header>
-        <main id="main" class="p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main id="main" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {% include "includes/messages.html" %}
           {% block content %}{% endblock %}
         </main>
+        {% include "includes/footer.html" %}
       </div>
       <div class="drawer-side z-40">
         <label for="nav-drawer" class="drawer-overlay" aria-label="Close navigation"></label>
         <aside class="bg-neutral text-neutral-content w-64 min-h-full flex flex-col">
           <div class="p-5 border-b border-white/10">
-            <p class="font-display text-xl font-semibold">IRBS</p>
-            <p class="text-xs opacity-70">Institutional Resource Booking</p>
+            {% include "includes/brand_mark.html" with slogan=True %}
           </div>
           <nav aria-label="Main" class="flex-1 p-3">
             <ul class="menu w-full gap-1">
@@ -57,7 +59,14 @@
       </div>
     </div>
   {% else %}
-    <main id="main" class="min-h-screen grid place-items-center p-4">{% block guest %}{% endblock %}</main>
+    <div class="min-h-screen flex flex-col">
+      <header class="navbar bg-base-100 border-b border-base-300 px-4 sm:px-6">
+        <div class="flex-1 min-w-0"><a href="{% url 'login' %}" class="inline-flex" aria-label="{{ brand.brand_name }} home">{% include "includes/brand_mark.html" with slogan=True %}</a></div>
+        <nav aria-label="Account" class="flex-none"><a class="btn btn-ghost btn-sm" href="{% url 'login' %}">Sign in</a></nav>
+      </header>
+      <main id="main" class="flex-1 grid place-items-center p-4">{% block guest %}{% endblock %}</main>
+      {% include "includes/footer.html" %}
+    </div>
   {% endif %}
   {% if user.is_authenticated %}
   <dialog id="signout-dialog" class="modal" aria-labelledby="signout-title">

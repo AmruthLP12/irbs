@@ -36,6 +36,35 @@
   --border: 1px;
 }
 
+@plugin "daisyui/theme" {
+  name: "irbs-dark";
+  color-scheme: dark;
+  --color-base-100: #131c1f;
+  --color-base-200: #0c1518;
+  --color-base-300: #1e2b30;
+  --color-base-content: #e7e4dd;
+  --color-primary: #49b8b8;
+  --color-primary-content: #001616;
+  --color-secondary: #e29858;
+  --color-secondary-content: #1a0e00;
+  --color-accent: #a3a0f3;
+  --color-accent-content: #0d0b30;
+  --color-neutral: #040f13;
+  --color-neutral-content: #e7e4dd;
+  --color-info: oklch(72% 0.1 245);
+  --color-info-content: oklch(15% 0.03 245);
+  --color-success: oklch(72% 0.13 150);
+  --color-success-content: oklch(15% 0.03 150);
+  --color-warning: oklch(80% 0.13 80);
+  --color-warning-content: oklch(20% 0.04 80);
+  --color-error: oklch(70% 0.16 25);
+  --color-error-content: oklch(15% 0.03 25);
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.875rem;
+  --border: 1px;
+}
+
 @theme {
   --font-display: ui-serif, Georgia, "Times New Roman", serif;
 }
@@ -56,3 +85,10 @@
   background-image: repeating-linear-gradient(45deg, oklch(30% 0.05 25 / 0.35) 0 4px, transparent 4px 9px);
   background-color: oklch(85% 0.06 25) !important; color: oklch(25% 0.05 25) !important;
 }
+
+/* Dark theme variants of the hand-written calendar styles. */
+[data-theme="irbs-dark"] .ec-closed, [data-theme="irbs-dark"] .ec-closed-swatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, oklch(80% 0.02 220 / 0.3) 5px 6px);
+  background-color: oklch(26% 0.01 220 / 0.7);
+}
+[data-theme="irbs-dark"] .ec { --ec-today-bg-color: oklch(30% 0.03 195); }

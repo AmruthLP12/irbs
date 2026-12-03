@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.notifications",
     "apps.reports",
+    "apps.branding",
 ]
 
 MIDDLEWARE = [
@@ -56,6 +57,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.notifications.context_processors.unread",
+                "apps.branding.context_processors.brand",
             ],
         },
     },

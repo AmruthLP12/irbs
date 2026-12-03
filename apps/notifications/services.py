@@ -9,6 +9,7 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
+from apps.branding.models import BrandSettings
 from apps.resources.services import approvers_for
 
 from .models import Notification, NotificationPreference
@@ -30,7 +31,7 @@ def _send_email(notification):
         if notification.url:
             link = f"\n\nOpen: {settings.SITE_URL.rstrip('/')}{notification.url}"
         send_mail(
-            f"[IRBS] {notification.title}", f"{notification.message}{link}",
+            f"[{BrandSettings.load().brand_name}] {notification.title}", f"{notification.message}{link}",
             settings.DEFAULT_FROM_EMAIL, [notification.recipient.email],
         )  # fmt: skip
     except Exception:  # noqa: BLE001 - email is best effort by design

@@ -37,6 +37,7 @@
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
     --font-weight-bold: 700;
+    --leading-tight: 1.25;
     --radius-2xl: 1rem;
     --ease-out: cubic-bezier(0, 0, 0.2, 1);
     --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
@@ -2838,6 +2839,9 @@
   .mt-4 {
     margin-top: calc(var(--spacing) * 4);
   }
+  .mt-5 {
+    margin-top: calc(var(--spacing) * 5);
+  }
   .mr-1 {
     margin-right: var(--spacing);
   }
@@ -2941,6 +2945,21 @@
       --tab-height: calc(var(--size-field, 0.25rem) * 10);
       height: var(--tabs-height);
       flex-direction: var(--tabs-direction);
+    }
+    .footer {
+      display: grid;
+      width: 100%;
+      grid-auto-flow: row;
+      place-items: start;
+      column-gap: calc(0.25rem * 4);
+      row-gap: calc(0.25rem * 10);
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+    .footer > :not(:where(script, style, template)) {
+      display: grid;
+      place-items: start;
+      gap: calc(0.25rem * 2);
     }
     .card-body {
       display: flex;
@@ -3078,6 +3097,9 @@
   .inline-block {
     display: inline-block;
   }
+  .inline-flex {
+    display: inline-flex;
+  }
   .table {
     display: table;
   }
@@ -3110,6 +3132,12 @@
   }
   .h-3 {
     height: calc(var(--spacing) * 3);
+  }
+  .h-9 {
+    height: calc(var(--spacing) * 9);
+  }
+  .h-14 {
+    height: calc(var(--spacing) * 14);
   }
   .h-40 {
     height: calc(var(--spacing) * 40);
@@ -3168,6 +3196,12 @@
   .max-w-7xl {
     max-width: var(--container-7xl);
   }
+  .max-w-32 {
+    max-width: calc(var(--spacing) * 32);
+  }
+  .max-w-48 {
+    max-width: calc(var(--spacing) * 48);
+  }
   .max-w-md {
     max-width: var(--container-md);
   }
@@ -3191,6 +3225,9 @@
   }
   .flex-1 {
     flex: 1;
+  }
+  .flex-none {
+    flex: none;
   }
   .flex-shrink {
     flex-shrink: 1;
@@ -3384,6 +3421,9 @@
   .gap-y-0\.5 {
     row-gap: calc(var(--spacing) * 0.5);
   }
+  .gap-y-1 {
+    row-gap: var(--spacing);
+  }
   .gap-y-2 {
     row-gap: calc(var(--spacing) * 2);
   }
@@ -3399,6 +3439,9 @@
   }
   :where(.divide-base-300 > :not(:last-child)) {
     border-color: var(--color-base-300);
+  }
+  .self-start {
+    align-self: flex-start;
   }
   .truncate {
     overflow: hidden;
@@ -3536,6 +3579,9 @@
   .mask-repeat {
     mask-repeat: repeat;
   }
+  .object-contain {
+    object-fit: contain;
+  }
   .object-cover {
     object-fit: cover;
   }
@@ -3572,11 +3618,17 @@
       padding-block: calc(0.25rem * 2);
     }
   }
+  .px-4 {
+    padding-inline: calc(var(--spacing) * 4);
+  }
   .py-1 {
     padding-block: var(--spacing);
   }
   .py-3 {
     padding-block: calc(var(--spacing) * 3);
+  }
+  .py-4 {
+    padding-block: calc(var(--spacing) * 4);
   }
   .py-6 {
     padding-block: calc(var(--spacing) * 6);
@@ -3642,6 +3694,10 @@
       font-size: 0.75rem;
     }
   }
+  .leading-tight {
+    --tw-leading: var(--leading-tight);
+    line-height: var(--leading-tight);
+  }
   .font-bold {
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
@@ -3699,6 +3755,9 @@
   }
   .text-neutral-content {
     color: var(--color-neutral-content);
+  }
+  .text-primary-content {
+    color: var(--color-primary-content);
   }
   .lowercase {
     text-transform: lowercase;
@@ -3787,6 +3846,11 @@
       --btn-fg: var(--color-error-content);
       --btn-soft-bg: initial;
     }
+    .btn-lg {
+      --fontsize: 1.125rem;
+      --btn-p: 1.25rem;
+      --size: calc(var(--size-field, 0.25rem) * 12);
+    }
     .btn-primary {
       --btn-color: var(--color-primary);
       --btn-fg: var(--color-primary-content);
@@ -3872,6 +3936,9 @@
     .sm\:p-6 {
       padding: calc(var(--spacing) * 6);
     }
+    .sm\:px-6 {
+      padding-inline: calc(var(--spacing) * 6);
+    }
   }
   @media (width >= 64rem) {
     @layer daisyui.l1.l2.l3 {
@@ -3918,6 +3985,9 @@
     .lg\:col-span-2 {
       grid-column: span 2 / span 2;
     }
+    .lg\:grid {
+      display: grid;
+    }
     .lg\:hidden {
       display: none;
     }
@@ -3933,11 +4003,20 @@
     .lg\:grid-cols-6 {
       grid-template-columns: repeat(6, minmax(0, 1fr));
     }
+    .lg\:grid-cols-\[1fr_1\.1fr\] {
+      grid-template-columns: 1fr 1.1fr;
+    }
     .lg\:grid-cols-\[minmax\(0\,1fr\)_22rem\] {
       grid-template-columns: minmax(0,1fr) 22rem;
     }
     .lg\:p-8 {
       padding: calc(var(--spacing) * 8);
+    }
+    .lg\:p-10 {
+      padding: calc(var(--spacing) * 10);
+    }
+    .lg\:px-8 {
+      padding-inline: calc(var(--spacing) * 8);
     }
   }
   @media (width >= 80rem) {
@@ -4066,6 +4145,10 @@
   }
   .\[\&_input\]\:w-full input {
     width: 100%;
+  }
+  .\[\&_input\]\:text-base input {
+    font-size: var(--text-base);
+    line-height: var(--tw-leading, var(--text-base--line-height));
   }
   @layer daisyui.l1.l2.l3 {
     .\[\&_input\:not\(\[type\=checkbox\]\)\]\:input input:not([type=checkbox]) {
@@ -4220,6 +4303,9 @@
     border-start-end-radius: var(--join-ss, var(--radius-field));
     border-end-start-radius: var(--join-ee, var(--radius-field));
     border-end-end-radius: var(--join-es, var(--radius-field));
+  }
+  .\[\&_input\:not\(\[type\=checkbox\]\)\]\:h-12 input:not([type=checkbox]) {
+    height: calc(var(--spacing) * 12);
   }
   @layer daisyui.l1.l2.l3 {
     .\[\&_input\[type\=checkbox\]\]\:checkbox input[type=checkbox] {
@@ -4843,6 +4929,10 @@
   inherits: false;
   initial-value: solid;
 }
+@property --tw-leading {
+  syntax: "*";
+  inherits: false;
+}
 @property --tw-font-weight {
   syntax: "*";
   inherits: false;
@@ -4985,6 +5075,7 @@
       --tw-space-y-reverse: 0;
       --tw-divide-y-reverse: 0;
       --tw-border-style: solid;
+      --tw-leading: initial;
       --tw-font-weight: initial;
       --tw-shadow: 0 0 #0000;
       --tw-shadow-color: initial;

@@ -60,6 +60,9 @@ class ThrottledPasswordResetView(auth.PasswordResetView):
 
         from django.conf import settings
 
+        from apps.branding.models import BrandSettings
+
+        self.extra_email_context = {"brand": BrandSettings.load()}  # e-mails render without a request
         ip = throttle.client_ip(request)
         if throttle.count("reset:ip", ip, timedelta(hours=1)) >= settings.RESET_MAX_REQUESTS_PER_IP:
             form = _refused(self.form_class(), "Too many reset requests. Please try again later.")

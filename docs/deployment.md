@@ -151,3 +151,8 @@ Keyboard operation of navigation, forms, dialogs and the calendar form alternati
 status shown by icon and text, not colour alone; contrast of text and badges measured at or above 4.5:1 on the main pages;
 calendar has Day/Week/Month/List views and a form-based way to book (no drag required); automated structural checks
 (language, one `h1`, one `main`, labelled controls) run in `apps/core/test_accessibility.py`.
+
+## 10. Branding
+Edit the institution's name, slogan, logo, favicon, colours, theme, fonts and footer in the admin site:
+`/<ADMIN_URL>/branding/branding/`. Logo, favicon and font uploads are stored under `MEDIA_ROOT/brand/` (included in the backup).
+After changing the theme colours of the built-in palette in `assets/input.css`, run `npm run build`.

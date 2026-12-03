@@ -7,6 +7,7 @@ from apps.core import views
 
 urlpatterns = [
     path(f"{settings.ADMIN_URL}/", admin.site.urls),
+    path("", include("apps.branding.urls")),
     path("accounts/", include("apps.accounts.urls")),
     path("departments/", include("apps.organization.urls")),
     path("resources/", include("apps.resources.urls")),

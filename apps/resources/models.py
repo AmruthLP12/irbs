@@ -53,9 +53,7 @@ class Resource(models.Model):
 
     name = models.CharField(max_length=150)
     code = models.CharField(max_length=30, unique=True)
-    category = models.ForeignKey(
-        ResourceCategory, on_delete=models.PROTECT, related_name="resources"
-    )
+    category = models.ForeignKey(ResourceCategory, on_delete=models.PROTECT, related_name="resources")
     description = models.TextField(blank=True)
     location_name = models.CharField(max_length=150, blank=True)
     building = models.CharField(max_length=100, blank=True)
@@ -110,9 +108,7 @@ class Resource(models.Model):
 class ResourceCoordinatorAssignment(models.Model):
     """Resource-specific authority. Holding the coordinator role alone grants nothing."""
 
-    resource = models.ForeignKey(
-        Resource, on_delete=models.CASCADE, related_name="coordinator_links"
-    )
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name="coordinator_links")
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="coordinator_links"
     )
@@ -120,9 +116,7 @@ class ResourceCoordinatorAssignment(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["resource", "user"], name="unique_coordinator_per_resource"
-            )
+            models.UniqueConstraint(fields=["resource", "user"], name="unique_coordinator_per_resource")
         ]
 
     def __str__(self):
@@ -184,9 +178,7 @@ class ResourceBookingRule(models.Model):
         FULL = "FULL", "Full details for everyone"
 
     resource = models.OneToOneField(Resource, on_delete=models.CASCADE, related_name="rule")
-    approval_mode = models.CharField(
-        max_length=10, choices=ApprovalMode, default=ApprovalMode.REQUIRED
-    )
+    approval_mode = models.CharField(max_length=10, choices=ApprovalMode, default=ApprovalMode.REQUIRED)
     minimum_duration_minutes = models.PositiveIntegerField(null=True, blank=True)
     maximum_duration_minutes = models.PositiveIntegerField(null=True, blank=True)
     slot_interval_minutes = models.PositiveIntegerField(null=True, blank=True)
@@ -199,9 +191,7 @@ class ResourceBookingRule(models.Model):
     cancellation_cutoff_minutes = models.PositiveIntegerField(null=True, blank=True)
     max_active_bookings_per_user = models.PositiveIntegerField(null=True, blank=True)
     pending_holds_slot = models.BooleanField(default=False)
-    calendar_visibility = models.CharField(
-        max_length=12, choices=Visibility, default=Visibility.BASIC
-    )
+    calendar_visibility = models.CharField(max_length=12, choices=Visibility, default=Visibility.BASIC)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

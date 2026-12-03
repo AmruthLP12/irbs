@@ -88,9 +88,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "image",
-                    models.ImageField(
-                        blank=True, upload_to=apps.resources.models.resource_image_path
-                    ),
+                    models.ImageField(blank=True, upload_to=apps.resources.models.resource_image_path),
                 ),
                 (
                     "booking_mode",
@@ -287,14 +285,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="resource",
-            index=models.Index(
-                fields=["is_active", "category"], name="resources_r_is_acti_33d3f7_idx"
-            ),
+            index=models.Index(fields=["is_active", "category"], name="resources_r_is_acti_33d3f7_idx"),
         ),
         migrations.AddIndex(
             model_name="resource",
-            index=models.Index(
-                fields=["is_active", "display_order"], name="resources_r_is_acti_dd8ef9_idx"
-            ),
+            index=models.Index(fields=["is_active", "display_order"], name="resources_r_is_acti_dd8ef9_idx"),
         ),
     ]

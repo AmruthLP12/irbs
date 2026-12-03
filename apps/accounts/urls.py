@@ -7,9 +7,7 @@ urlpatterns = [
     path("login/", auth.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
     path("password-change/", auth.PasswordChangeView.as_view(), name="password_change"),
-    path(
-        "password-change/done/", auth.PasswordChangeDoneView.as_view(), name="password_change_done"
-    ),
+    path("password-change/done/", auth.PasswordChangeDoneView.as_view(), name="password_change_done"),
     path("password-reset/", auth.PasswordResetView.as_view(), name="password_reset"),
     path("password-reset/done/", auth.PasswordResetDoneView.as_view(), name="password_reset_done"),
     path(

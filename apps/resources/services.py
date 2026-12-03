@@ -23,6 +23,14 @@ def can_view_resource(user, resource):
     return resource.is_active or can_manage_resources(user) or is_coordinator(user, resource)
 
 
+def can_manage_blocks(user, resource):
+    return can_manage_resources(user) or (
+        user.is_authenticated
+        and user.has_perm("bookings.manage_resource_blocks")
+        and is_coordinator(user, resource)
+    )
+
+
 def can_edit_schedule(user, resource):
     return can_manage_resources(user) or (
         user.has_perm("resources.manage_resource_schedule") and is_coordinator(user, resource)
@@ -141,9 +149,7 @@ def validate_interval(resource, start, end, *, now=None):
             if start < now:
                 errors.append("The start time is in the past.")
             else:
-                errors.append(
-                    f"Bookings need at least {rule.minimum_notice_minutes} minutes' notice."
-                )
+                errors.append(f"Bookings need at least {rule.minimum_notice_minutes} minutes' notice.")
         if rule.maximum_advance_days and start > now + timedelta(days=rule.maximum_advance_days):
             errors.append(f"Bookings can be made at most {rule.maximum_advance_days} days ahead.")
     elif start < now:

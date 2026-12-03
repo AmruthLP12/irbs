@@ -13,6 +13,7 @@
   <div class="flex flex-wrap gap-2">
     {% if can_edit %}<a class="btn btn-sm" href="{% url 'resource_edit' resource.pk %}"><i data-lucide="pencil" class="size-4"></i> Edit</a>{% endif %}
     {% if can_edit_schedule %}<a class="btn btn-sm" href="{% url 'resource_schedule' resource.pk %}"><i data-lucide="calendar-clock" class="size-4"></i> Hours</a>{% endif %}
+    {% if can_block %}<a class="btn btn-sm" href="{% url 'resource_blocks' resource.pk %}"><i data-lucide="wrench" class="size-4"></i> Blocks</a>{% endif %}
     {% if can_edit_rules %}<a class="btn btn-sm" href="{% url 'resource_rules' resource.pk %}"><i data-lucide="sliders-horizontal" class="size-4"></i> Rules</a>{% endif %}
   </div>
 </div>

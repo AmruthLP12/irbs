@@ -82,9 +82,7 @@ def test_admin_creates_category_with_generated_slug(client, admin):
 
 def test_category_icon_validated(client, admin):
     client.force_login(admin)
-    r = client.post(
-        reverse("category_create"), {"name": "X", "icon": "<script>", "display_order": 0}
-    )
+    r = client.post(reverse("category_create"), {"name": "X", "icon": "<script>", "display_order": 0})
     assert r.status_code == 200 and not ResourceCategory.objects.filter(name="X").exists()
 
 
@@ -106,9 +104,7 @@ def test_normal_user_cannot_manage_catalog(client, db, cat):
         reverse("resource_create"),
     ):
         assert client.get(url).status_code == 403
-    assert (
-        client.post(reverse("category_edit", args=[cat.pk]), {"name": "Hacked"}).status_code == 403
-    )
+    assert client.post(reverse("category_edit", args=[cat.pk]), {"name": "Hacked"}).status_code == 403
     cat.refresh_from_db()
     assert cat.name == "Rooms"
 
@@ -143,9 +139,7 @@ def test_existing_resource_keeps_deactivated_category(client, admin, cat):
     cat.is_active = False
     cat.save()
     client.force_login(admin)
-    r = client.post(
-        reverse("resource_edit", args=[res.pk]), resource_payload(cat, code="R1", name="New")
-    )
+    r = client.post(reverse("resource_edit", args=[res.pk]), resource_payload(cat, code="R1", name="New"))
     assert r.status_code == 302
     res.refresh_from_db()
     assert res.name == "New" and res.category == cat
@@ -236,9 +230,7 @@ def test_new_resource_appears_without_code_changes(client, admin, cat):
 def test_status_filter_ignored_for_non_managers(client, cat):
     make_resource(cat, "A2", name="Closed Hall", is_active=False)
     client.force_login(user("plain"))
-    assert (
-        b"Closed Hall" not in client.get(reverse("resource_directory"), {"status": "all"}).content
-    )
+    assert b"Closed Hall" not in client.get(reverse("resource_directory"), {"status": "all"}).content
 
 
 # --- coordinators: object-level permissions ------------------------------------------------
@@ -251,9 +243,7 @@ def test_coordinator_manages_only_assigned_resource(client, cat):
     assert client.get(reverse("resource_rules", args=[mine.pk])).status_code == 200
     assert client.get(reverse("resource_schedule", args=[theirs.pk])).status_code == 403
     assert client.get(reverse("resource_rules", args=[theirs.pk])).status_code == 403
-    assert (
-        client.get(reverse("resource_edit", args=[mine.pk])).status_code == 403
-    )  # identity is admin-only
+    assert client.get(reverse("resource_edit", args=[mine.pk])).status_code == 403  # identity is admin-only
     r = client.post(
         reverse("resource_rules", args=[mine.pk]),
         {
@@ -305,10 +295,7 @@ def test_schedule_split_hours_ok_and_overlap_rejected(client, admin, cat):
     client.force_login(admin)
     url = reverse("resource_schedule", args=[res.pk])
     assert (
-        client.post(
-            url, sched_post(res, [(0, "09:00", "12:00"), (0, "13:00", "17:00")])
-        ).status_code
-        == 302
+        client.post(url, sched_post(res, [(0, "09:00", "12:00"), (0, "13:00", "17:00")])).status_code == 302
     )
     assert res.schedules.count() == 2
     bad = client.post(url, sched_post(res, [(1, "09:00", "12:00"), (1, "11:00", "13:00")]))

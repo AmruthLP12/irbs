@@ -751,3 +751,16 @@ Run concurrency tests against PostgreSQL, not only SQLite.
 13. Date-based reservation support and further resource modes.
 
 The first calendar proof of concept should use dynamic resources and sample time-based events, but the production booking engine must be designed around the database guarantees described above.
+
+## 21. Implementation notes (as built, Phase 5)
+
+- `ResourceBlock`, `Booking` and `BookingStatusHistory` live in the `bookings` app (availability and
+  conflict logic stays in one place); `resources` owns categories, schedules, rules and coordinators.
+- Only `CONFIRMED` bookings block a slot. `pending_holds_slot` is stored but not honoured or editable
+  until a hold/expiry mechanism is designed (§13.4).
+- Block/booking exclusivity is enforced by the resource-row locking protocol (§13.5, option 2),
+  verified by concurrency tests; block/block and booking/booking overlap also have PostgreSQL
+  exclusion constraints.
+- Non-PostgreSQL engines (SQLite dev, MySQL/MariaDB) rely on the locking protocol alone; MySQL is untested.
+- `BookingParticipant`, date-based bookings and `ResourceClosure` are not implemented yet.
+

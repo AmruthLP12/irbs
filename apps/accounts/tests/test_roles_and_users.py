@@ -19,9 +19,9 @@ def make(username, *group_names, **kw):
 def manager(db):
     g = Group.objects.create(name="User Managers")
     g.permissions.add(
-        *__import__(
-            "django.contrib.auth.models", fromlist=["Permission"]
-        ).Permission.objects.filter(codename__in=["manage_users", "view_user"])
+        *__import__("django.contrib.auth.models", fromlist=["Permission"]).Permission.objects.filter(
+            codename__in=["manage_users", "view_user"]
+        )
     )
     u = make("mgr")
     u.groups.add(g)
@@ -135,15 +135,11 @@ def test_deactivate_user_blocks_login_and_self_lockout_prevented(client, manager
     t = make("victim")
     client.force_login(manager)
     base = {"username": "victim", "email": "v@example.org"}
-    assert (
-        client.post(reverse("user_edit", args=[t.pk]), base).status_code == 302
-    )  # is_active omitted
+    assert client.post(reverse("user_edit", args=[t.pk]), base).status_code == 302  # is_active omitted
     t.refresh_from_db()
     assert not t.is_active
     # editing yourself cannot flip is_active
-    client.post(
-        reverse("user_edit", args=[manager.pk]), {"username": "mgr", "email": "m@example.org"}
-    )
+    client.post(reverse("user_edit", args=[manager.pk]), {"username": "mgr", "email": "m@example.org"})
     manager.refresh_from_db()
     assert manager.is_active
 
@@ -169,9 +165,7 @@ def test_department_manage_requires_permission(client, db):
 def test_super_admin_group_manages_departments(client, db):
     u = make("boss", roles.SUPER_ADMIN)
     client.force_login(u)
-    r = client.post(
-        reverse("department_create"), {"name": "Physics", "code": "", "is_active": "on"}
-    )
+    r = client.post(reverse("department_create"), {"name": "Physics", "code": "", "is_active": "on"})
     assert r.status_code == 302
     d = Department.objects.get(name="Physics")
     assert d.code is None

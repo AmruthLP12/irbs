@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+  <h1 class="font-display text-3xl font-semibold">My bookings</h1>
+  <a class="btn btn-primary" href="{% url 'booking_create' %}"><i data-lucide="plus" class="size-4"></i> Book a resource</a>
+</div>
+<div role="tablist" class="tabs tabs-border mb-4" aria-label="Booking filter">
+  <a role="tab" class="tab {% if tab == 'upcoming' %}tab-active{% endif %}" href="?tab=upcoming">Upcoming ({{ counts.upcoming }})</a>
+  <a role="tab" class="tab {% if tab == 'pending' %}tab-active{% endif %}" href="?tab=pending">Pending ({{ counts.pending }})</a>
+  <a role="tab" class="tab {% if tab == 'past' %}tab-active{% endif %}" href="?tab=past">Past ({{ counts.past }})</a>
+  <a role="tab" class="tab {% if tab == 'cancelled' %}tab-active{% endif %}" href="?tab=cancelled">Cancelled / rejected ({{ counts.cancelled }})</a>
+</div>
+<div class="card bg-base-100 border border-base-300 overflow-x-auto"><table class="table">
+  <thead><tr><th>Booking</th><th>Resource</th><th>When</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for b in page %}
+    <tr>
+      <td class="font-medium">{{ b.title }}</td>
+      <td>{{ b.resource.name }}</td>
+      <td class="text-sm">{{ b.start_at|date:"D j M Y" }}<br>{{ b.start_at|time:"H:i" }}–{{ b.end_at|time:"H:i" }}</td>
+      <td>{% include "includes/status_badge.html" with status=b.status label=b.get_status_display %}</td>
+      <td><a class="btn btn-sm btn-ghost" href="{% url 'booking_detail' b.reference %}">Open</a></td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5" class="text-center py-10 opacity-70">Nothing here. <a class="link" href="{% url 'calendar' %}">Find a time on the calendar</a>.</td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% include "includes/pagination.html" %}
+{% endblock %}

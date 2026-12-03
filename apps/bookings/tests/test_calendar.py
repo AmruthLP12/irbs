@@ -33,9 +33,7 @@ def make(cat, code="R1", hours=((9, 17),), days=(0, 1, 2, 3, 4), **rule):
     ResourceBookingRule.objects.create(resource=r, **rule)
     for d in days:
         for o, c in hours:
-            ResourceSchedule.objects.create(
-                resource=r, weekday=d, opens_at=time(o), closes_at=time(c)
-            )
+            ResourceSchedule.objects.create(resource=r, weekday=d, opens_at=time(o), closes_at=time(c))
     return r
 
 
@@ -46,9 +44,7 @@ def at(day, hhmm):
 # --- validate_interval (pure rule checks) ---------------------------------------------------
 def test_valid_interval_and_boundaries(cat):
     r = make(cat)
-    assert (
-        services.validate_interval(r, at(MON, "09:00"), at(MON, "17:00")) == []
-    )  # exactly the open window
+    assert services.validate_interval(r, at(MON, "09:00"), at(MON, "17:00")) == []  # exactly the open window
 
 
 @pytest.mark.parametrize("start,end", [("08:00", "10:00"), ("16:00", "18:00"), ("12:00", "12:00")])
@@ -89,9 +85,7 @@ def test_notice_advance_and_past(cat):
     now = at(MON, "08:00")
     assert services.validate_interval(r, at(MON, "09:00"), at(MON, "10:00"), now=now)  # < 2h notice
     assert services.validate_interval(r, at(MON, "11:00"), at(MON, "12:00"), now=now) == []
-    assert services.validate_interval(
-        r, at("2030-03-04", "10:00"), at("2030-03-04", "11:00"), now=now
-    )
+    assert services.validate_interval(r, at("2030-03-04", "10:00"), at("2030-03-04", "11:00"), now=now)
     assert services.validate_interval(r, at(MON, "09:00"), at(MON, "10:00"), now=at(MON, "12:00"))
 
 
@@ -107,9 +101,7 @@ def test_closed_periods_complement_open_hours(cat):
     r = make(cat, hours=((9, 12), (13, 17)))
     spans = [
         (timezone.localtime(s).strftime("%H:%M"), timezone.localtime(e).strftime("%H:%M"))
-        for s, e in services.closed_periods(
-            r, datetime(2030, 1, 7).date(), datetime(2030, 1, 7).date()
-        )
+        for s, e in services.closed_periods(r, datetime(2030, 1, 7).date(), datetime(2030, 1, 7).date())
     ]
     assert spans == [("00:00", "09:00"), ("12:00", "13:00"), ("17:00", "00:00")]
     sunday = services.closed_periods(r, datetime(2030, 1, 6).date(), datetime(2030, 1, 6).date())
@@ -180,9 +172,7 @@ def test_events_hide_inactive_resources(logged, cat):
     r = make(cat, "A")
     r.is_active = False
     r.save()
-    ev = logged.get(
-        reverse("calendar_events"), {"start": MON, "end": "2030-01-08", "resources": str(r.pk)}
-    )
+    ev = logged.get(reverse("calendar_events"), {"start": MON, "end": "2030-01-08", "resources": str(r.pk)})
     assert ev.json() == []
 
 
@@ -222,15 +212,10 @@ def test_check_endpoint_hides_unavailable_resources_and_bad_input(logged, cat):
     r.save()
     url = reverse("calendar_check")
     assert (
-        logged.get(
-            url, {"resource": r.pk, "start": f"{MON}T10:00", "end": f"{MON}T11:00"}
-        ).status_code
-        == 404
+        logged.get(url, {"resource": r.pk, "start": f"{MON}T10:00", "end": f"{MON}T11:00"}).status_code == 404
     )
     assert (
-        logged.get(
-            url, {"resource": 99999, "start": f"{MON}T10:00", "end": f"{MON}T11:00"}
-        ).status_code
+        logged.get(url, {"resource": 99999, "start": f"{MON}T10:00", "end": f"{MON}T11:00"}).status_code
         == 404
     )
     assert logged.get(url, {"resource": "x", "start": "a", "end": "b"}).status_code == 400

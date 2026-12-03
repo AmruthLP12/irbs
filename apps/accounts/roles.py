@@ -17,9 +17,13 @@ SUPER_ADMIN = "Super Administrator"
 # group -> "app_label.codename" list. "*" = every project permission; "app.*" = every one of an app.
 ROLES = {
     NORMAL_USER: [],
-    COORDINATOR: ["resources.manage_resource_schedule", "resources.manage_resource_rules"],
+    COORDINATOR: [
+        "resources.manage_resource_schedule",
+        "resources.manage_resource_rules",
+        "bookings.manage_resource_blocks",
+    ],
     DEPT_ADMIN: ["organization.view_department", "accounts.view_user"],
-    RESOURCE_ADMIN: ["organization.view_department", "resources.*"],
+    RESOURCE_ADMIN: ["organization.view_department", "resources.*", "bookings.*"],
     SUPER_ADMIN: ["*"],
 }
 PRIVILEGED_GROUPS = {SUPER_ADMIN}  # only a superuser may assign these

@@ -1,0 +1,6 @@
+{# Status is conveyed by icon + text, never colour alone. Expects `status`, `label`. #}
+{% if status == "CONFIRMED" %}<span class="badge badge-success gap-1"><i data-lucide="check-circle-2" class="size-3"></i>{{ label }}</span>
+{% elif status == "PENDING" %}<span class="badge badge-warning gap-1"><i data-lucide="hourglass" class="size-3"></i>{{ label }}</span>
+{% elif status == "REJECTED" %}<span class="badge badge-error gap-1"><i data-lucide="x-circle" class="size-3"></i>{{ label }}</span>
+{% elif status == "CANCELLED" %}<span class="badge badge-ghost gap-1"><i data-lucide="ban" class="size-3"></i>{{ label }}</span>
+{% else %}<span class="badge badge-info gap-1"><i data-lucide="check-check" class="size-3"></i>{{ label }}</span>{% endif %}

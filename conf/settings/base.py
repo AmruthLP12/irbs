@@ -57,9 +57,11 @@ TEMPLATES = [
 
 # PostgreSQL is required in production: booking overlap protection relies on
 # a PostgreSQL exclusion constraint. SQLite is allowed for local development.
-DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'irbs_dev.sqlite3'}")
-}
+DATABASES = {"default": env.db("DATABASE_URL", default=f"sqlite:///{BASE_DIR / 'irbs_dev.sqlite3'}")}
+if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
+    # Serialise writers: with deferred transactions two requests could both pass the
+    # availability check before either writes. (PostgreSQL has its exclusion constraint.)
+    DATABASES["default"].setdefault("OPTIONS", {})["transaction_mode"] = "IMMEDIATE"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"

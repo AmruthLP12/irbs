@@ -1,7 +1,7 @@
 {# Expects: timezone; optional resource (single-resource mode). #}
 {% load static %}
 <div id="calendar-app" data-resources-url="{% url 'calendar_resources' %}" data-events-url="{% url 'calendar_events' %}"
-     data-check-url="{% url 'calendar_check' %}" data-timezone="{{ timezone }}"
+     data-check-url="{% url 'calendar_check' %}" data-timezone="{{ timezone }}" data-book-url="{% url 'booking_create' %}"
      {% if resource %}data-resource-id="{{ resource.pk }}"{% endif %} aria-busy="false">
   <div id="ec" class="bg-base-100 border border-base-300 rounded-box p-2 overflow-x-auto" role="region" aria-label="Availability calendar"></div>
   <p class="text-xs mt-2 flex items-center gap-2"><span class="ec-closed-swatch inline-block w-5 h-3 border border-base-300" aria-hidden="true"></span> Hatched time = closed (outside operating hours). Drag across free time in a day or week view to check a slot.</p>

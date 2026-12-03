@@ -48,3 +48,10 @@
   background-color: oklch(92% 0.01 90 / 0.7);
 }
 .ec { --ec-border-color: var(--color-base-300); --ec-today-bg-color: oklch(96% 0.03 195); --ec-text-color: var(--color-base-content); }
+
+/* Bookings: status is also in the title text ("Pending: …"); pending gets a dashed outline. */
+.ec-booking-pending { border: 2px dashed currentColor !important; opacity: 0.85; }
+.ec-block {
+  background-image: repeating-linear-gradient(45deg, oklch(30% 0.05 25 / 0.35) 0 4px, transparent 4px 9px);
+  background-color: oklch(85% 0.06 25) !important; color: oklch(25% 0.05 25) !important;
+}

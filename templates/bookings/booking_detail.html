@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ booking.title }}{% endblock %}
+{% block content %}
+<nav class="text-sm breadcrumbs mb-2" aria-label="Breadcrumb"><ul><li><a href="{% url 'my_bookings' %}">My bookings</a></li><li>{{ booking.title }}</li></ul></nav>
+<div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+  <div><h1 class="font-display text-3xl font-semibold">{{ booking.title }}</h1>
+    <p class="mt-1">{% include "includes/status_badge.html" with status=booking.status label=booking.get_status_display %}
+      <span class="text-sm opacity-70 ml-2">Ref {{ booking.reference|slice:":8" }}</span></p></div>
+  {% if can_edit %}<a class="btn btn-sm" href="{% url 'booking_edit' booking.reference %}"><i data-lucide="pencil" class="size-4"></i> Edit / reschedule</a>{% endif %}
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2 space-y-6">
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        <div><dt class="opacity-70">Resource</dt><dd><a class="link" href="{% url 'resource_detail' booking.resource_id %}">{{ booking.resource.name }}</a></dd></div>
+        <div><dt class="opacity-70">When</dt><dd>{{ booking.start_at|date:"D j M Y" }}, {{ booking.start_at|time:"H:i" }}–{{ booking.end_at|time:"H:i" }}</dd></div>
+        <div><dt class="opacity-70">Requested by</dt><dd>{{ booking.requester.name }}</dd></div>
+        {% if booking.beneficiary %}<div><dt class="opacity-70">Booked for</dt><dd>{{ booking.beneficiary.name }}</dd></div>
+        <div class="sm:col-span-2"><dt class="opacity-70">Reason for booking on behalf</dt><dd>{{ booking.on_behalf_reason }}</dd></div>{% endif %}
+        {% if booking.participant_count %}<div><dt class="opacity-70">Participants</dt><dd>{{ booking.participant_count }}</dd></div>{% endif %}
+        {% if booking.contact_name or booking.contact_email %}<div><dt class="opacity-70">Contact</dt><dd>{{ booking.contact_name }} {{ booking.contact_email }}</dd></div>{% endif %}
+        {% if booking.purpose %}<div class="sm:col-span-2"><dt class="opacity-70">Purpose</dt><dd class="whitespace-pre-line">{{ booking.purpose }}</dd></div>{% endif %}
+        {% if booking.notes %}<div class="sm:col-span-2"><dt class="opacity-70">Notes</dt><dd class="whitespace-pre-line">{{ booking.notes }}</dd></div>{% endif %}
+        {% if booking.cancellation_reason %}<div class="sm:col-span-2"><dt class="opacity-70">Cancellation reason</dt><dd>{{ booking.cancellation_reason }}</dd></div>{% endif %}
+      </dl>
+    </div></section>
+    {% if can_cancel %}
+    <section class="card bg-base-100 border border-base-300"><div class="card-body">
+      <h2 class="font-semibold">Cancel this booking</h2>
+      <form method="post" action="{% url 'booking_cancel' booking.reference %}" class="space-y-3"
+            onsubmit="return confirm('Cancel this booking? This cannot be undone.');">
+        {% csrf_token %}
+        <label class="label-text block" for="id_reason">Reason (required if you are cancelling someone else's booking)</label>
+        <textarea id="id_reason" name="reason" rows="2" class="textarea w-full"></textarea>
+        <button class="btn btn-error btn-outline" type="submit">Cancel booking</button>
+      </form>
+    </div></section>
+    {% endif %}
+  </div>
+  <section class="card bg-base-100 border border-base-300 h-fit"><div class="card-body">
+    <h2 class="font-semibold">History</h2>
+    <ol class="text-sm space-y-3">
+      {% for h in history %}<li><span class="font-medium">{{ h.to_status|title }}</span> <span class="opacity-70">· {{ h.created_at|date:"j M H:i" }}{% if h.actor %} · {{ h.actor.name }}{% endif %}</span>{% if h.comment %}<br><span class="opacity-80">{{ h.comment }}</span>{% endif %}</li>{% endfor %}
+    </ol>
+  </div></section>
+</div>
+{% endblock %}

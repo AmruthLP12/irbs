@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased — Phase 5 (booking engine)
+- `bookings` models: `Booking` (reference UUID, requester/beneficiary kept distinct, persisted
+  `reserved_start_at/reserved_end_at` including buffers), `BookingStatusHistory`, `ResourceBlock`.
+  DB check constraints on every interval.
+- **PostgreSQL exclusion constraints** (migration `0002`, a no-op on other engines):
+  confirmed bookings per resource cannot overlap on the reserved range; active blocks cannot
+  overlap each other. `btree_gist` is created by the migration.
+- Services (`bookings/services.py`): `create_booking`, `update_booking` (reschedule),
+  `cancel_booking`, `complete_past_bookings` (+ management command), `create_resource_block`,
+  `deactivate_resource_block`, `check_availability`. Explicit transition map; every transition
+  writes history. Approve/reject arrive in Phase 6.
+- Locking protocol: every write locks the resource row (`FOR UPDATE OF resource`), re-checks, writes.
+  Needed for booking-vs-block safety, which no single constraint covers; SQLite uses IMMEDIATE
+  transactions. Exclusion violations (SQLSTATE 23P01) become a friendly "just taken" conflict.
+- Blocks over confirmed bookings require an explicit "cancel the affected bookings" confirmation;
+  nothing is silently invalidated. Buffers count for booking-vs-block checks.
+- Pending requests never hold a slot (a pending request for an already-taken slot is rejected at
+  submit). **`pending_holds_slot` is removed from the rule form**: holding needs an expiry mechanism
+  that is not built yet (column kept for later).
+- UI: My bookings (tabs), booking form (prefilled from a calendar selection; "Continue to booking"
+  link added to the slot verdict), booking detail with history, edit/reschedule, cancel with reason,
+  block management page. Calendar now shows bookings and blocks.
+- **Calendar privacy** is enforced per event in the selector: owners and managers (global permission
+  or assigned coordinator) see full detail; others see confirmed bookings only, shaped by
+  `calendar_visibility` (availability only → "Booked"; basic → title; full → title, requester,
+  purpose). Block reasons are visible to block managers only. Pending items are visible to
+  owner/managers only. Pending shows a "Pending:" title prefix and a dashed outline.
+- Permissions: `bookings.manage_any_booking`, `bookings.book_on_behalf`,
+  `bookings.manage_resource_blocks`; roles seeded accordingly. Coordinators act only on assigned resources.
+- **Tests:** 142 pass on PostgreSQL (15 PostgreSQL-only tests are skipped elsewhere), including
+  real-thread concurrency: 2 and 8 simultaneous overlapping requests (exactly one wins), adjacent
+  requests (all win), booking vs block ×5, concurrent reschedules. Removing the row lock makes the
+  booking-vs-block race fail 5/5, so the test has teeth. PostgreSQL also caught a bug SQLite hid
+  (`FOR UPDATE` on an outer-joined row), fixed with `of=("self",)`.
+- **Deviations / deferred:** no `BookingParticipant` table (`participant_count` only); no date-based
+  bookings yet (no date fields added until implemented); `ResourceClosure` and institutional closures
+  deferred; calendar drag/drop editing not enabled (rescheduling uses the edit form); audit log arrives
+  with the audit app; notifications in Phase 7.
+
 ## Unreleased — Phase 4 (calendar)
 - **EventCalendar 5.22.0 (MIT) verified** from the published bundle and in the browser: Resource
   Time Grid Day/Week, Resource Timeline Week, Month, List all render with Django data and no console

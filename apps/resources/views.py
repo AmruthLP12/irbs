@@ -15,9 +15,7 @@ manage = permission_required("resources.manage_resource", raise_exception=True)
 # --- directory & detail ----------------------------------------------------------------
 @login_required
 def directory(request):
-    page = Paginator(selectors.directory(request.user, request.GET), 12).get_page(
-        request.GET.get("page")
-    )
+    page = Paginator(selectors.directory(request.user, request.GET), 12).get_page(request.GET.get("page"))
     today = timezone.localdate()
     for r in page:
         r.today_hours = services.operating_hours_for(r, today)
@@ -27,11 +25,7 @@ def directory(request):
         "categories": ResourceCategory.objects.filter(is_active=True),
         "can_manage": services.can_manage_resources(request.user),
     }
-    template = (
-        "resources/_results.html"
-        if request.headers.get("HX-Request")
-        else "resources/directory.html"
-    )
+    template = "resources/_results.html" if request.headers.get("HX-Request") else "resources/directory.html"
     return render(request, template, ctx)
 
 
@@ -53,10 +47,9 @@ def detail(request, pk):
         "can_edit": services.can_manage_resources(request.user),
         "can_edit_schedule": services.can_edit_schedule(request.user, resource),
         "can_edit_rules": services.can_edit_rules(request.user, resource),
+        "can_block": services.can_manage_blocks(request.user, resource),
     }
-    if services.can_manage_resources(request.user) or services.is_coordinator(
-        request.user, resource
-    ):
+    if services.can_manage_resources(request.user) or services.is_coordinator(request.user, resource):
         ctx["coordinators"] = resource.coordinators.all()
     return render(request, "resources/detail.html", ctx)
 
@@ -98,9 +91,7 @@ def schedule_edit(request, pk):
         formset.save()
         messages.success(request, "Operating hours saved.")
         return redirect("resource_detail", pk=resource.pk)
-    return render(
-        request, "resources/schedule_form.html", {"formset": formset, "resource": resource}
-    )
+    return render(request, "resources/schedule_form.html", {"formset": formset, "resource": resource})
 
 
 @login_required

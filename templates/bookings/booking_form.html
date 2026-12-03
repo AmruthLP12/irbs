@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="font-display text-3xl font-semibold mb-6">{{ title }}</h1>
+<div class="grid gap-6 lg:grid-cols-3">
+  <form method="post" novalidate class="card bg-base-100 border border-base-300 lg:col-span-2"><div class="card-body">
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="alert alert-error mb-4" role="alert"><i data-lucide="triangle-alert" class="size-5"></i><span>{{ e }}</span></div>{% endfor %}
+    <div class="grid gap-x-4 sm:grid-cols-2">
+      {% for field in form %}
+        {% if field.name in "purpose notes title resource beneficiary on_behalf_reason" %}<div class="sm:col-span-2">{% include "includes/field.html" %}</div>
+        {% else %}{% include "includes/field.html" %}{% endif %}
+      {% endfor %}
+    </div>
+    <p class="text-sm opacity-80">Times are in {{ request.timezone|default:"institution time" }}. {% if resource and resource.rule.approval_mode == "REQUIRED" %}This resource needs approval; your request will be <strong>pending</strong> until reviewed.{% elif resource %}This resource confirms bookings automatically when the time is free.{% endif %}</p>
+    <div class="flex gap-2"><button class="btn btn-primary" type="submit">{% if booking %}Save changes{% else %}Submit booking{% endif %}</button>
+      <a class="btn btn-ghost" href="{% if booking %}{% url 'booking_detail' booking.reference %}{% else %}{% url 'calendar' %}{% endif %}">Cancel</a></div>
+  </div></form>
+  {% if resource %}
+  <aside class="card bg-base-100 border border-base-300 h-fit"><div class="card-body gap-2 text-sm">
+    <h2 class="font-semibold text-base">{{ resource.name }}</h2>
+    <p class="opacity-80">{{ resource.location_display|default:"" }}</p>
+    {% if resource.capacity %}<p>Capacity {{ resource.capacity }}</p>{% endif %}
+    {% with rule=resource.rule %}{% if rule %}<ul class="space-y-1">
+      <li>{{ rule.get_approval_mode_display }}</li>
+      {% if rule.minimum_duration_minutes %}<li>Minimum {{ rule.minimum_duration_minutes }} min</li>{% endif %}
+      {% if rule.maximum_duration_minutes %}<li>Maximum {{ rule.maximum_duration_minutes }} min</li>{% endif %}
+      {% if rule.slot_interval_minutes %}<li>Slots every {{ rule.slot_interval_minutes }} min</li>{% endif %}
+      {% if rule.buffer_before_minutes or rule.buffer_after_minutes %}<li>Buffer {{ rule.buffer_before_minutes }}/{{ rule.buffer_after_minutes }} min before/after</li>{% endif %}
+    </ul>{% endif %}{% endwith %}
+    <a class="link" href="{% url 'resource_detail' resource.pk %}">Hours and details</a>
+  </div></aside>
+  {% endif %}
+</div>
+{% endblock %}

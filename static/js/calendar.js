@@ -54,8 +54,15 @@
     try {
       const r = await getJSON(cfg.checkUrl, {resource: resourceId, start, end});
       const when = `${fmt(r.start)} – ${fmt(r.end).split(', ').pop()}`;
-      if (r.ok) show('ok', `${r.resource}: ${when} is within the booking rules`,
-        ['Availability is confirmed only when a booking is submitted.']);
+      if (r.ok) {
+        show('ok', `${r.resource}: ${when} looks bookable`,
+          ['Availability is only guaranteed once the booking is submitted.']);
+        const a = document.createElement('a');
+        a.className = 'btn btn-sm btn-primary mt-2';
+        a.textContent = 'Continue to booking';
+        a.href = `${cfg.bookUrl}?${new URLSearchParams({resource: resourceId, start: r.start, end: r.end})}`;
+        $('cal-result').firstChild.append(a);
+      }
       else show('error', `${r.resource}: ${when} cannot be booked`, r.errors);
     } catch (e) {
       show('error', 'Could not check this slot', [e.message]);
@@ -100,6 +107,21 @@
         if (!id) return;
         check(id, startStr, endStr);
         ec.unselect();
+      },
+      eventClick: ({event}) => {
+        const p = event.extendedProps || {};
+        if (!p.kind || p.kind === 'closed') return;
+        const lines = [];
+        if (p.status) lines.push(`Status: ${p.status}`);
+        if (p.requester) lines.push(`Booked by ${p.requester}`);
+        if (p.purpose) lines.push(p.purpose);
+        if (p.reason) lines.push(`Reason: ${p.reason}`);
+        show('info', event.title, lines);
+        if (p.url && p.url.startsWith('/bookings/')) {
+          const a = document.createElement('a');
+          a.className = 'link mt-2 inline-block'; a.textContent = 'Open booking'; a.href = p.url;
+          $('cal-result').firstChild.append(a);
+        }
       },
       viewDidMount: ({view}) => ec.setOption('selectable', isTimed(view.type)),
       loading: (busy) => { root.setAttribute('aria-busy', busy ? 'true' : 'false'); },

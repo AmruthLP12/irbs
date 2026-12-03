@@ -61,9 +61,7 @@ class FeatureForm(forms.ModelForm):
 class AttributesField(forms.CharField):
     """Descriptive attributes as 'Key: value' lines, stored as a flat JSON object."""
 
-    widget = forms.Textarea(
-        attrs={"rows": 4, "placeholder": "Seating layout: Theatre\nMicrophones: 4"}
-    )
+    widget = forms.Textarea(attrs={"rows": 4, "placeholder": "Seating layout: Theatre\nMicrophones: 4"})
 
     def prepare_value(self, value):
         if isinstance(value, dict):
@@ -82,9 +80,7 @@ class AttributesField(forms.CharField):
 
 
 class ResourceForm(forms.ModelForm):
-    attributes = AttributesField(
-        required=False, help_text="Descriptive only. One 'Key: value' per line."
-    )
+    attributes = AttributesField(required=False, help_text="Descriptive only. One 'Key: value' per line.")
     coordinator_users = forms.ModelMultipleChoiceField(
         queryset=get_user_model().objects.none(), required=False, label="Coordinators"
     )
@@ -106,9 +102,9 @@ class ResourceForm(forms.ModelForm):
         # New assignments need an active category; an existing one stays even if later deactivated.
         cats = ResourceCategory.objects.filter(is_active=True)
         if self.instance.pk:
-            cats = ResourceCategory.objects.filter(
-                is_active=True
-            ) | ResourceCategory.objects.filter(pk=self.instance.category_id)
+            cats = ResourceCategory.objects.filter(is_active=True) | ResourceCategory.objects.filter(
+                pk=self.instance.category_id
+            )
         self.fields["category"].queryset = cats
         self.fields["features"].queryset = ResourceFeature.objects.filter(is_active=True)
         self.fields["coordinator_users"].queryset = get_user_model().objects.filter(is_active=True)
@@ -175,5 +171,5 @@ class RuleForm(forms.ModelForm):
         fields = [
             f.name
             for f in ResourceBookingRule._meta.get_fields()
-            if f.name not in ("id", "resource", "created_at", "updated_at")
+            if f.name not in ("id", "resource", "created_at", "updated_at", "pending_holds_slot")
         ]

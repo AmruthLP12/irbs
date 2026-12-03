@@ -32,9 +32,7 @@ class _ManagedUserForm(forms.ModelForm):
         self.fields["groups"].queryset = qs
         self.fields["department"].queryset = self.fields["department"].queryset.filter(
             is_active=True
-        ) | self.fields["department"].queryset.filter(
-            pk=getattr(self.instance, "department_id", None)
-        )
+        ) | self.fields["department"].queryset.filter(pk=getattr(self.instance, "department_id", None))
 
     def clean_employee_identifier(self):
         return self.cleaned_data["employee_identifier"] or None  # keep NULLs unique-safe
